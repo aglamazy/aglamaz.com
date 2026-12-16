@@ -49,7 +49,7 @@ export async function GET(req: NextRequest) {
       lastName: memberDetails.lastName,
     };
     const access = signAccessToken(tokenDetails);
-    const refresh = signRefreshToken(tokenDetails);
+    const refresh = await signRefreshToken(tokenDetails);
 
     const res = NextResponse.redirect(new URL('/', process.env.NEXT_PUBLIC_BASE_URL || 'http://localhost:3000'));
     setAuthCookies(res, access, refresh);

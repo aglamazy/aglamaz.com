@@ -28,7 +28,7 @@ export async function POST(req: NextRequest) {
       needsCredentialSetup: false,
     };
     const access = signAccessToken(appClaims);
-    const refresh = signRefreshToken(appClaims);
+    const refresh = await signRefreshToken(appClaims);
 
     const res = NextResponse.json({ token: access });
     setAuthCookies(res, access, refresh);

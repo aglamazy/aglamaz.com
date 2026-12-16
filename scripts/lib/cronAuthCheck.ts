@@ -24,6 +24,7 @@ export interface CronAuthCheckResult {
  *  - digest / in-day-reminders: memberId=<nonexistent> (route-native no-op filter)
  *  - blog-autogen / digest-preview / yahrzeit-whatsapp: dryRun=true (famcircle#161 -
  *    short-circuits AFTER the auth check, BEFORE any AI draft / email / WhatsApp send)
+ *  - refresh-tokens-cleanup: dryRun=true (famcircle#207 - returns BEFORE any delete)
  */
 export const CRON_PROBES: ReadonlyArray<{ route: string; query: string }> = [
   { route: '/api/cron/digest', query: 'cadence=weekly&memberId=__cron-auth-check-canary__' },
@@ -31,6 +32,7 @@ export const CRON_PROBES: ReadonlyArray<{ route: string; query: string }> = [
   { route: '/api/cron/blog-autogen', query: 'dryRun=true' },
   { route: '/api/cron/digest-preview', query: 'dryRun=true' },
   { route: '/api/cron/yahrzeit-whatsapp', query: 'dryRun=true' },
+  { route: '/api/cron/refresh-tokens-cleanup', query: 'dryRun=true' },
 ];
 
 async function probeOne(baseUrl: string, route: string, query: string, secret: string, timeoutMs: number): Promise<CronAuthCheckResult> {
@@ -60,7 +62,7 @@ export async function checkCronAuth(baseUrl: string, secret: string, timeoutMs =
   return probeOne(baseUrl, CRON_PROBES[0].route, CRON_PROBES[0].query, secret, timeoutMs);
 }
 
-/** All 5 cron routes, each probed individually (famcircle#161) - catches a route-specific auth bug, not just the shared secret. */
+/** Every cron route, each probed individually (famcircle#161) - catches a route-specific auth bug, not just the shared secret. */
 export async function checkAllCronAuth(baseUrl: string, secret: string, timeoutMs = 10_000): Promise<CronAuthCheckResult[]> {
   return Promise.all(CRON_PROBES.map((p) => probeOne(baseUrl, p.route, p.query, secret, timeoutMs)));
 }

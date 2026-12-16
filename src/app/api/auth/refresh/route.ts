@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { verifyRefreshToken, signAccessToken, rotateRefreshToken } from '@/auth/service';
+import { signAccessToken, rotateRefreshToken, appClaimsOf } from '@/auth/service';
 import { setAuthCookies, REFRESH_TOKEN } from '@/auth/cookies';
 import { refreshRateLimit } from '@/auth/refresh-store';
 
@@ -17,7 +17,7 @@ function classifyRejectedToken(token: string): 'expired' | 'invalid' {
   }
 }
 
-function failure(req: NextRequest, error: string, reason: 'missing_cookie' | 'expired' | 'invalid') {
+function failure(req: NextRequest, error: string, reason: 'missing_cookie' | 'expired' | 'invalid' | 'revoked') {
   console.error(
     `[refresh] FAIL reason=${reason} cookies=${req.cookies.getAll().length} ua=${req.headers.get('user-agent') ?? 'none'}`
   );
@@ -25,22 +25,39 @@ function failure(req: NextRequest, error: string, reason: 'missing_cookie' | 'ex
 }
 
 export async function POST(req: NextRequest) {
-  const token = req.cookies.get(REFRESH_TOKEN)?.value;
+  const cookieToken = req.cookies.get(REFRESH_TOKEN)?.value;
+  // A non-cookie client sends {refreshToken} in the body (famcircle#207 item 10).
+  const bodyToken = cookieToken ? undefined : await readBodyToken(req);
+  const token = cookieToken ?? bodyToken;
   if (!token) {
     return failure(req, 'Unauthorized (refresh, nt)', 'missing_cookie');
   }
 
-  const payload = verifyRefreshToken(token);
-  if (!payload) {
+  const rotated = await rotateRefreshToken(token);
+  if (!rotated.payload) {
     return failure(req, 'Unauthorized (refresh)', classifyRejectedToken(token));
   }
+  if (rotated.use === 'grace') {
+    // A race loser within the grace window gets no tokens. A cookie client's shared jar
+    // already holds the winner's pair; a body client retries with its latest stored token.
+    if (cookieToken) return NextResponse.json({ ok: true });
+    return NextResponse.json({ error: 'Refresh race', reason: 'refresh_race' }, { status: 409 });
+  }
+  if (rotated.use === 'reused') {
+    console.error(`[refresh] FAIL reason=reused sub=${rotated.payload.sub}: all refresh tokens of the user revoked`);
+    return NextResponse.json({ error: 'Unauthorized (refresh)', reason: 'reused' }, { status: 401 });
+  }
+  if (rotated.use !== 'fresh' || !rotated.token) {
+    return failure(req, 'Unauthorized (refresh)', 'revoked');
+  }
 
-  const now = Date.now();
-
-  const access = signAccessToken(payload);
-  const newRefresh = rotateRefreshToken(payload);
-
+  const access = signAccessToken(appClaimsOf(rotated.payload));
   const res = NextResponse.json({ ok: true });
-  setAuthCookies(res, access, newRefresh);
+  setAuthCookies(res, access, rotated.token);
   return res;
+}
+
+async function readBodyToken(req: NextRequest): Promise<string | undefined> {
+  const body = await req.json().catch(() => null);
+  return body && typeof body.refreshToken === 'string' && body.refreshToken ? body.refreshToken : undefined;
 }

@@ -107,6 +107,7 @@ export const apiRoutePaths: Record<ApiRoute, string> = {
   // Auth routes (non-site-scoped)
   [ApiRoute.AUTH_ME]: '/api/auth/me',
   [ApiRoute.AUTH_LOGOUT]: '/api/auth/logout',
+  [ApiRoute.AUTH_REFRESH_LOGOUT]: '/api/auth/refresh/logout',
   [ApiRoute.AUTH_REFRESH]: '/api/auth/refresh',
   [ApiRoute.AUTH_LOGIN]: '/api/auth/login',
   [ApiRoute.AUTH_SIGNUP_REQUEST_VERIFICATION]: '/api/signup/request-verification',

@@ -67,6 +67,7 @@ export async function apiFetch<T = unknown>(route: ApiRoute, options: ApiFetchOp
       AUTH_ME: '/api/auth/me',
       AUTH_INVITE_ME: '/api/auth/me',
       AUTH_LOGOUT: '/api/auth/logout',
+      AUTH_REFRESH_LOGOUT: '/api/auth/refresh/logout',
       AUTH_REFRESH: '/api/auth/refresh',
       AUTH_LOGIN: '/api/auth/login',
       AUTH_SIGNUP_REQUEST_VERIFICATION: '/api/signup/request-verification',

@@ -106,13 +106,13 @@ async function testAllRoutesHealthyWhenSecretMatches() {
 
   try {
     const results = await checkAllCronAuth(url, 'the-current-secret');
-    assert.equal(results.length, 5, 'all 5 cron routes must be probed');
+    assert.equal(results.length, 6, 'all 6 cron routes must be probed (famcircle#207 added refresh-tokens-cleanup)');
     assert.ok(results.every((r) => r.healthy && r.statusCode === 200));
   } finally {
     await close();
   }
 
-  console.log('cron-auth-check (all-routes) reports healthy across all 5 routes test passed');
+  console.log('cron-auth-check (all-routes) reports healthy across all routes test passed');
 }
 
 async function run() {
