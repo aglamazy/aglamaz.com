@@ -74,6 +74,7 @@ Each task: owner · needs · delivers · proof (readable on demand). Rows on `mo
 ### S6. Bob@ub02: Expo account and robot token
 - Needs: D3, the account's email. Beth 180954: there is no fleet mailbox; Beth reads only Agla's personal Gmail.
 - Bob 180956 measured: signup is email-first, with GitHub/Google buttons and no captcha at load. The next step mails a code or link, so whoever reads the D3 mailbox does the mail step. With Agla's Gmail that is Beth's reader, with no hand of his.
+- Named risk (Bob 180983): a captcha after submitting, or Expo refusing a plus-address, can only be seen by submitting. At the run, Bob stops on anything other than the mailed code, quotes it on the row, and it becomes a run-all item.
 - Still in Bob's dry run before filing: whether Expo robot users need an organization account (if yes, S6 also creates the organization).
 - Delivers: an Expo account with 2FA on, and a robot-user access token with the narrowest role (not a personal token), handed to Zach for custody (never printed, never in argv). The 2FA TOTP seed and the recovery codes also go into Zach's custody, never printed, so the account and the keystore EAS holds for it survive any session.
 - Proof: the account name and "2FA on" on the row; Zach's custody peek (len/last-4) of the token, the TOTP seed and the recovery codes in S7.
@@ -88,7 +89,7 @@ Each task: owner · needs · delivers · proof (readable on demand). Rows on `mo
 - Proof: `git merge-base --is-ancestor <S7a1 sha> origin/main` in Octopus exits 0.
 
 ### S7a3. Bob@ub02: root install of that Octopus main on ub02 (octopus-install, tools/fleet-secret/install.sh)
-- Needs: S7a2. Nobody hand-edits /etc/fleet-secret/allowlist.json; only install.sh writes it.
+- Needs: S7a2; it runs through buddy_infra#1817's installed route (Bob 180983). Nobody hand-edits /etc/fleet-secret/allowlist.json; only install.sh writes it.
 - Proof: reading /etc/fleet-secret/allowlist.json on ub02 shows the id `general-expo-token`.
 
 ### S7b. General: the token and build directory
