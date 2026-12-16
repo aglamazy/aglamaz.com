@@ -4,7 +4,7 @@ Manager: General. Developer: FamCircle (queue FamCircle, account ag-general, hom
 Platform expert: Mobile. Sources: Agla 180830, 180841, 180852 ("Do it in mobile branch, will be merged when
 successful"), 180866, 180887, 180905, 180910, 180915 (MD reviewed by Mobile, Dasi, FamCircle, Librarian if needed, before rows).
 Product spec: Mobile 180912. Platform input: https://claude.ai/artifact/1PpfvjMdRLUb7f32jy2ZEt.
-Reviews folded in: General 180893, Zach 180898/180929, Bob 180926/180956, Beth 180954, Ant 180955, Buddy 180958/180979, Dasi 180972/180993 (PASS), custodian 180980/180990, FamCircle 180981/180994, Ant 180991/181012, Shuki 180996, Bob 181001, custodian 181011, Mobile 180935, Shuki 180922 (via Mobile 180936),
+Reviews folded in: General 180893, Zach 180898/180929, Bob 180926/180956, Beth 180954, Ant 180955, Buddy 180958/180979, Dasi 180972/180993 (PASS), custodian 180980/180990, FamCircle 180981/180994, Ant 180991/181012, Shuki 180996, Bob 181001, custodian 181011, Shuki 181014 (S5 PASS), FamCircle 181013, Mobile 180935, Shuki 180922 (via Mobile 180936),
 Dasi 180932 (via Mobile 180941), FamCircle 180951. Code facts: aglamazy/aglamaz.com dev 2252926.
 
 ## Decisions open with Agla (Mobile asked him in one message, 180941)
@@ -69,7 +69,8 @@ Each task: owner · needs · delivers · proof (readable on demand). Rows on `mo
 ### S5. Agla: the FamCircle lane allow rules (his act; Shuki reviews first)
 - Needs: Shuki's review of the exact lines. Grants go through /permissions, typed by Agla in the lane's own session (ant_executor#3103).
 - Delivers: `Bash(npm exec --no -- eas whoami:*)`, `…eas init:*`, `…eas credentials:*` and `…eas build:*`. No `eas update` (Dasi, Shuki).
-- Proof: `grep -c "npm exec --no -- eas" <FamCircle lane settings file>` = 4, and no line with `update`.
+- Settings file: /home/ag-general/develop/Aglamaz/FamCircle/.claude/settings.local.json (project, not the user file). Shuki PASS 181014.
+- Proof: `grep -c "npm exec --no -- eas" /home/ag-general/develop/Aglamaz/FamCircle/.claude/settings.local.json` = 4, and no line with `update`. This is a record, not a control: the file already allows `Bash(python3:*)`. The control that keeps code off the phone without a reinstall is S8's `grep -c expo-updates mobile/package.json` = 0.
 
 ### S6. Bob@ub02: Expo account and robot token
 - Needs: D3, the account's email. Beth 180954: there is no fleet mailbox; Beth reads only Agla's personal Gmail.
