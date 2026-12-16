@@ -4,7 +4,7 @@ Manager: General. Developer: FamCircle (queue FamCircle, account ag-general, hom
 Platform expert: Mobile. Sources: Agla 180830, 180841, 180852 ("Do it in mobile branch, will be merged when
 successful"), 180866, 180887, 180905, 180910, 180915 (MD reviewed by Mobile, Dasi, FamCircle, Librarian if needed, before rows).
 Product spec: Mobile 180912. Platform input: https://claude.ai/artifact/1PpfvjMdRLUb7f32jy2ZEt.
-Reviews folded in: General 180893, Zach 180898/180929, Bob 180926/180956, Beth 180954, Ant 180955, Buddy 180958/180979, Dasi 180972/180993 (PASS), custodian 180980/180990, FamCircle 180981/180994, Ant 180991/181012, Shuki 180996, Bob 181001, custodian 181011, Shuki 181014 (S5 PASS), FamCircle 181013, Mobile 181021/181035 (agree v6 with the S9f fix; Agla 180963 Google login, D2), Mobile 180935, Shuki 180922 (via Mobile 180936),
+Reviews folded in: General 180893, Zach 180898/180929, Bob 180926/180956, Beth 180954, Ant 180955, Buddy 180958/180979, Dasi 180972/180993 (PASS), custodian 180980/180990, FamCircle 180981/180994, Ant 180991/181012, Shuki 180996, Bob 181001, custodian 181011, Shuki 181014 (S5 PASS), FamCircle 181013, Dasi 181039 (delta PASS), FamCircle 181040 (S1 d), Mobile 181021/181035 (agree v6 with the S9f fix; Agla 180963 Google login, D2), Mobile 180935, Shuki 180922 (via Mobile 180936),
 Dasi 180932 (via Mobile 180941), FamCircle 180951. Code facts: aglamazy/aglamaz.com dev 2252926.
 
 ## Decisions open with Agla (Mobile asked him in one message, 180941)
@@ -32,7 +32,8 @@ Each task: owner · needs · delivers · proof (readable on demand). Rows on `mo
   - Agla's provider ids are `google.com,password`, and Email/Password is enabled=true;
   - (a) a test member exists: DEV_TEST_USER is a Firebase user with provider `password` and a member record on the aglamaz.com site. It already exists, so the spine creates no member and needs no invite;
   - (b) identitytoolkit with the public web key and no Referer → 200 (no referrer restriction).
-- Still to measure before filing: (d) who owns the Firebase / Google Cloud console for this project (the actor for S9f), and the project's web OAuth client id is readable (public; the S8 webClientId).
+- (d) measured (FamCircle 181040): one user holds roles/owner; the service accounts hold Firebase service-agent and firebaseauth.admin roles; no lane identity is bound. The Firebase CLI is unauthenticated and has no apps:android:list; the app's service credential can list Android apps through the Firebase Management REST API (count=0 today). So S9f is the console owner's act: Agla.
+- (e) still to measure before filing: the Google provider's web client id (S8's webClientId; public). Read it with the app's service credential (firebaseauth.admin) from the Identity Toolkit admin API `projects/<id>/defaultSupportedIdpConfigs/google.com` (field clientId). Readable yes/no only; FamCircle 181040 found it absent from the repo's web config.
 - (c) the JWT siteId (from NEXT_SITE_ID) vs GET /api/site's id cannot be measured read-only (it needs a production login). It moves to S8b.
 - Proof: the values above, on the row.
 
@@ -112,7 +113,7 @@ Each task: owner · needs · delivers · proof (readable on demand). Rows on `mo
 - Delivers: `mobile/` with Expo (the current SDK, which must ship React 19 to match the web), expo-router, TypeScript and its own phone UI.
   - Metro: `watchFolders=[<root>/src/shared]`, `resolver.nodeModulesPaths=[mobile/node_modules]`, `disableHierarchicalLookup=true`. The alias works through `experiments.tsconfigPaths` (or babel module-resolver).
   - Every package src/shared imports (zustand, i18next, md5, …) is declared in mobile/package.json at the web's versions.
-  - Login (Agla 180963, Google): `@react-native-google-signin/google-signin` with its Expo config plugin (EAS build, not Expo Go), then `GoogleAuthProvider.credential(idToken)`, then `signInWithCredential` on `initializeAuth(inMemoryPersistence)`, then shared/auth `{idToken, client:"mobile"}`, then the token pair in expo-secure-store. webClientId is the project's web OAuth client id (public, in eas.json env).
+  - Login (Agla 180963, Google): `@react-native-google-signin/google-signin` with its Expo config plugin (EAS build, not Expo Go), then `GoogleAuthProvider.credential(idToken)`, then `signInWithCredential` on `initializeAuth(inMemoryPersistence)`, then shared/auth `{idToken, client:"mobile"}`, then the token pair in expo-secure-store. webClientId is the Google provider's web client id from S1 (e) (public, in eas.json env).
   - The contract smoke (below) logs in the test member with its password through the Firebase REST API. It proves the server path, not the Google screen.
   - Home: the shared stores and the Bearer API client against https://aglamaz.com; `getSiteId` = GET {base}/api/site.
   - Locale he: `I18nManager.forceRTL(true)` at startup, covered by a unit test. There is no screenshot here: no host has an emulator.
@@ -137,11 +138,10 @@ Each task: owner · needs · delivers · proof (readable on demand). Rows on `mo
   - `npm exec --no -- eas build:list --platform android --limit 1 --json --non-interactive` shows FINISHED, the artifact URL and an .apk;
   - no `.env*` in what uploads: `npm exec --no -- eas build:inspect --platform android --profile preview --stage archive --output /mnt/work/ag-general/mobile/inspect` at the same commit, then `find /mnt/work/ag-general/mobile/inspect -name '.env*' | wc -l` = 0.
 
-### S9f. Firebase console owner (named by S1 d): register the Android app (blocked by S9)
+### S9f. Agla (the only console owner, S1 d): register the Android app in Firebase (his act; blocked by S9)
 - Needs: S9's keystore SHA-1. Primary path: `npm exec --no -- eas credentials --platform android`, which shows it. Fallback: the openssl one-liner on the APK's v1 signature (`unzip -p app.apk 'META-INF/*.RSA' | openssl pkcs7 -inform DER -print_certs | openssl x509 -noout -fingerprint -sha1`), which may find nothing because minSdk ≥ 24 builds are often v2/v3 only (Mobile 181035). The row says which path worked. If the eas path is interactive in the pinned version, that step is named before filing, like the keystore step in S9.
 - Delivers: an Android app registered in the Firebase project: package com.aglamaz.famcircle plus that SHA-1, which creates the Android OAuth client that native Google sign-in needs. The APK need not be rebuilt.
-- Proof: the console's app list shows the package with the SHA-1 (a screenshot or the Firebase CLI `apps:list ANDROID` and `apps:android:sha:list` output on the row).
-- If the owner is Agla only, this is his act, counted below.
+- Proof (read by FamCircle with the app's service credential, Firebase Management REST): `projects/<id>/androidApps` lists packageName com.aglamaz.famcircle (count 1), and `androidApps/<appId>/sha` lists one SHA-1 equal to S9's. Ids and fingerprints only on the row.
 
 ### S10. Tail, Agla: install the APK and log in (blocked by S9, S9f, S4 and S8b)
 - Proof: the tail's lines, read by FamCircle and written on the row.
@@ -164,7 +164,7 @@ Each task: owner · needs · delivers · proof (readable on demand). Rows on `mo
 3. S5: type the four eas allow rules in the FamCircle lane's /permissions.
 4. S4: the dev→main merge in the normal batch.
 5. S10: install the APK (allow "install unknown apps" once) and log in.
-6. S9f: register the Android app in Firebase, if S1 (d) names him as the only console owner.
+6. S9f: register the Android app in the Firebase console (package plus SHA-1; he is the only owner, S1 d).
 7. S7a2: an Octopus dev→main merge containing the entry (possibly the same merge as buddy_infra#1814).
 8. Only if needed: an Expo signup step as a run-all item.
 
@@ -180,6 +180,7 @@ Each task: owner · needs · delivers · proof (readable on demand). Rows on `mo
 - `grant Bash(npm exec --no -- eas {whoami,init,credentials,build}:*) in the FamCircle lane settings (ub02)`. Check: S5's grep.
 - `object allowlist entry general-expo-token in /etc/fleet-secret/allowlist.json (ub02)`. Check: S7a3's read.
 - `object /mnt/work/ag-general/mobile{,/expo,/clone} (ub02), ag-general 700`. Check: S7b's stat.
+- `object Android app com.aglamaz.famcircle + EAS keystore SHA-1 in the Firebase project named by NEXT_PUBLIC_FIREBASE_PROJECT_ID (FamCircle .env.local); this creates the Android OAuth client`. Check: S9f's Management REST listing.
 - Nothing else on any host: no Android SDK and no emulator; the build runs in EAS cloud (Bob 180853).
 
 ## Not in this spine
