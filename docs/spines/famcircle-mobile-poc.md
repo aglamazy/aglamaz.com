@@ -4,7 +4,7 @@ Manager: General. Developer: FamCircle (queue FamCircle, account ag-general, hom
 Platform expert: Mobile. Sources: Agla 180830, 180841, 180852 ("Do it in mobile branch, will be merged when
 successful"), 180866, 180887, 180905, 180910, 180915 (MD reviewed by Mobile, Dasi, FamCircle, Librarian if needed, before rows).
 Product spec: Mobile 180912. Platform input: https://claude.ai/artifact/1PpfvjMdRLUb7f32jy2ZEt.
-Reviews folded in: General 180893, Zach 180898/180929, Bob 180926/180956, Beth 180954, Ant 180955, Buddy 180958, Mobile 180935, Shuki 180922 (via Mobile 180936),
+Reviews folded in: General 180893, Zach 180898/180929, Bob 180926/180956, Beth 180954, Ant 180955, Buddy 180958/180979, Dasi 180972, custodian 180980, FamCircle 180981, Mobile 180935, Shuki 180922 (via Mobile 180936),
 Dasi 180932 (via Mobile 180941), FamCircle 180951. Code facts: aglamazy/aglamaz.com dev 2252926.
 
 ## Decisions open with Agla (Mobile asked him in one message, 180941)
@@ -19,20 +19,21 @@ Dasi 180932 (via Mobile 180941), FamCircle 180951. Code facts: aglamazy/aglamaz.
 Agla's Android phone runs an APK built by EAS from branch `mobile`. He logs in with his own aglamaz.com
 email and password, and the family home shows aglamaz.com's family. Read on demand as:
 1. a login-audit record for his memberId with `client: "mobile"` and provider `password`, written after S9's build time (S3 adds the field);
-2. `curl -sI https://aglamaz.com/he` answers 200 (web unchanged).
+2. Agla's own word in his thread, "I see my family" (the home half of the success criterion; the data path itself was proved in S8b);
+3. no-regression check, true before the spine as well: `curl -sI https://aglamaz.com/he` answers 200.
 Only the tail uses Agla's login. Every lane tests with the test member (S1).
 
 ## Tasks
 
 Each task: owner · needs · delivers · proof (readable on demand). Rows on `mobile` cite Agla 180852.
 
-### S1. FamCircle: pre-measurements (read-only; part done in the dry run)
-- Done (180951): Agla's provider ids `google.com,password`; the Email/Password provider is enabled=true.
-- Still to measure:
-  - (a) a test member on the aglamaz.com site with a password exists, or its creation is named as S1t (FamCircle, via the app's own invite path, no direct DB write);
-  - (b) a login with no HTTP referrer against identitytoolkit, using the public Firebase web API key from the aglamaz.com bundle, is not refused (no referrer restriction);
-  - (c) for the test member, the access JWT's siteId (it comes from NEXT_SITE_ID) equals `GET https://aglamaz.com/api/site`'s id (resolved by host).
-- Proof: (a) to (c) as values on the row. Print ids and booleans only: no email, uid, token or key.
+### S1. FamCircle: pre-measurements (done in the dry run, read-only)
+- Measured (180951, 180981):
+  - Agla's provider ids are `google.com,password`, and Email/Password is enabled=true;
+  - (a) a test member exists: DEV_TEST_USER is a Firebase user with provider `password` and a member record on the aglamaz.com site. It already exists, so the spine creates no member and needs no invite;
+  - (b) identitytoolkit with the public web key and no Referer → 200 (no referrer restriction).
+- (c) the JWT siteId (from NEXT_SITE_ID) vs GET /api/site's id cannot be measured read-only (it needs a production login). It moves to S8b.
+- Proof: the values above, on the row.
 
 ### S2. FamCircle: shared core extraction (target branch per D1)
 - Needs: D1.
@@ -42,7 +43,7 @@ Each task: owner · needs · delivers · proof (readable on demand). Rows on `mo
   - pure entities: User.ts loses apiFetchSilent; Blessing/Anniversary switch to `import type` from LocalizationService.client;
   - routes, urls and the i18n core move into shared;
   - `mobile` goes into the tsconfig exclude and the eslint ignore lists.
-- Proof: the sha. Through batchq: `npm test` green and `npm run build` green. `grep -rlE "from ['\"]next/|\bwindow\.|\bdocument\.|react-dom" src/shared | wc -l` = 0. On the local dev server, the 7 home endpoints answer 200 with the test member's cookie.
+- Proof: the sha. Through batchq: `npm test` green and `npm run build` green. `grep -rlE "from ['\"]next/|\bwindow\.|\bdocument\.|react-dom" src/shared | wc -l` = 0. Client-side page check (Dasi): a Playwright run on localhost at S2's sha, logged in as the test member, shows /app rendering the home with its data: the site name, at least one picture tile and the anniversaries block (selectors named in the test). It also checks that no apiFetch error was logged to the console.
 
 ### S3. FamCircle, dev: server change (parallel to S2; ships to aglamaz.com)
 - Needs: nothing.
@@ -50,12 +51,14 @@ Each task: owner · needs · delivers · proof (readable on demand). Rows on `mo
   - `src/utils/serverAuth.ts:31`: fallback to `Authorization: Bearer <access JWT>` when there is no cookie, read through a `__setMockHeaders` hook. Precedence: the cookie wins when both come.
   - `api/auth/me`: the same fallback.
   - `api/auth/login` with `{idToken, client:"mobile"}` answers `{token, refreshToken}`, and verifyIdToken runs with checkRevoked=true. Without `client` the answer is byte-identical: `{token}` plus cookies.
-  - `api/auth/refresh` with body `{refreshToken}` answers `{ok, token, refreshToken}`, sets no cookies, and fails with reason `invalid_body_token`. The cookie path is unchanged.
+  - `api/auth/refresh` with body `{refreshToken}` answers `{ok, token, refreshToken}` and sets no cookies. Reasons on failure: `invalid_body_token` (the body token fails signature or parse); `expired_body_token` (the body token has expired); `wrong_type_body_token` (an access JWT sent as a refresh token). The cookie path is unchanged.
   - The login audit records `client` (`"mobile"` or `"web"`).
   - No CORS headers are added.
 - Proof: the dev sha. Tests green through batchq:
   - positive: Bearer, per home endpoint (7) and for me;
   - web-unchanged: login and refresh response fields and Set-Cookie are as before;
+  - audit: login with client:"mobile" writes `client:"mobile"`; login without it writes `client:"web"`;
+  - refresh reasons: each of the three body inputs above gets its exact reason;
   - negative (Shuki 9.2): a refresh JWT sent as Bearer → 401; an expired token → 401; a bad signature → 401; a member of site A → 403 on site B; cookie plus Bearer → the cookie identity is used; no Access-Control-* header on any auth route.
   - Local: `curl -s -X POST localhost:3000/api/auth/refresh -H 'content-type: application/json' -d '{"refreshToken":"x"}'` shows `invalid_body_token`.
 
@@ -71,11 +74,12 @@ Each task: owner · needs · delivers · proof (readable on demand). Rows on `mo
 ### S6. Bob@ub02: Expo account and robot token
 - Needs: D3, the account's email. Beth 180954: there is no fleet mailbox; Beth reads only Agla's personal Gmail.
 - Bob 180956 measured: signup is email-first, with GitHub/Google buttons and no captcha at load. The next step mails a code or link, so whoever reads the D3 mailbox does the mail step. With Agla's Gmail that is Beth's reader, with no hand of his.
-- Delivers: an Expo account with 2FA on, and a robot-user access token with the narrowest role (not a personal token), handed to Zach for custody (never printed, never in argv).
-- Proof: the account name and "2FA on" on the row; Zach's custody peek (len/last-4) in S7.
+- Still in Bob's dry run before filing: whether Expo robot users need an organization account (if yes, S6 also creates the organization).
+- Delivers: an Expo account with 2FA on, and a robot-user access token with the narrowest role (not a personal token), handed to Zach for custody (never printed, never in argv). The 2FA TOTP seed and the recovery codes also go into Zach's custody, never printed, so the account and the keystore EAS holds for it survive any session.
+- Proof: the account name and "2FA on" on the row; Zach's custody peek (len/last-4) of the token, the TOTP seed and the recovery codes in S7.
 
-### S7a1. Zach, Octopus dev: the allowlist entry in source (Ant 180955)
-- Needs: nothing. Shuki reviews the entry before it merges.
+### S7a1. Ant, Octopus dev: the allowlist entry in source (Ant 180955 offered it on a row; Zach has no Octopus clone, 180980)
+- Needs: Shuki's review of the entry, as an edge (a Shuki review row that S7a1's merge waits on). The entry shape is read from the dev file at the time of the commit.
 - Delivers: in Agents-Head/Octopus `tools/fleet-secret/allowlist.json`, the entry `general-expo-token`: host ub02, lane general, key_name expo-token, custody_path /home/yaakov/develop/Buddy/secrets/env/expo-token.env, account ag-general, path /mnt/work/ag-general/mobile/.env.expo, key EXPO_TOKEN, form env, rotate {"provider":"console"}. Ant measured that the path passes path_refusal for form env and that every entry needs `host` (since 71a00b3c).
 - Proof: the Octopus dev sha, and the entry's id read from that file at that sha.
 
@@ -102,11 +106,15 @@ Each task: owner · needs · delivers · proof (readable on demand). Rows on `mo
   - Every package src/shared imports (zustand, i18next, md5, …) is declared in mobile/package.json at the web's versions.
   - Firebase: `initializeAuth` with `inMemoryPersistence`, then signInWithEmailAndPassword, then shared/auth (`client:"mobile"`), then the token pair in expo-secure-store.
   - Home: the shared stores and the Bearer API client against https://aglamaz.com; `getSiteId` = GET {base}/api/site.
-  - Locale he: `I18nManager.forceRTL(true)` at startup.
+  - Locale he: `I18nManager.forceRTL(true)` at startup, covered by a unit test. There is no screenshot here: no host has an emulator.
   - app.json `android.package` = `com.aglamaz.famcircle` (a contract; permanent once in a store).
   - No expo-updates. mobile/package-lock.json committed; install with `--ignore-scripts` where the build allows.
   - eas-cli and expo pinned as devDependencies, run only as `npm exec --no -- …`.
-- Proof: the sha on `mobile`. Through batchq: `npm --prefix mobile test` green, and `npm exec --no -- expo export --platform android` from a clean clone in /mnt/work/ag-general/mobile with no root node_modules exits 0. `grep -c expo-updates mobile/package.json` = 0. One RTL screenshot on the row.
+- Proof: the sha on `mobile`. Through batchq: `npm --prefix mobile test` green, and `npm exec --no -- expo export --platform android` from a clean clone in /mnt/work/ag-general/mobile with no root node_modules exits 0. `grep -c expo-updates mobile/package.json` = 0. Contract smoke (Dasi): a node script, `mobile/scripts/contract-smoke.ts`, runs the same shared/auth and createApiClient code as the test member against localhost at S3's sha: login with client:"mobile", refresh with the body, then the 7 home calls with Bearer, all 200. Its output goes on the row.
+
+### S8b. FamCircle: contract smoke against aglamaz.com (blocked by S4 and S8)
+- Delivers: the same contract-smoke script, run once against https://aglamaz.com as the test member. It also measures S1 (c): the decoded access-JWT siteId equals GET https://aglamaz.com/api/site's id. That login writes one audit record for the test member (`client:"mobile"`), which is expected.
+- Proof: the script's output on the row: every call 200, and siteId equal yes/no. If no, the spine stops and the contract is fixed before S10.
 
 ### S9. FamCircle, branch `mobile`: EAS project and APK (blocked by S5, S7, S8)
 - Delivers:
@@ -117,10 +125,10 @@ Each task: owner · needs · delivers · proof (readable on demand). Rows on `mo
 - Proof:
   - `npm exec --no -- eas whoami` shows the fleet account;
   - `npm exec --no -- eas build:list --platform android --limit 1 --json --non-interactive` shows FINISHED, the artifact URL and an .apk;
-  - the build's uploaded file list contains no `.env*`.
+  - no `.env*` in what uploads: `npm exec --no -- eas build:inspect --platform android --profile preview --stage archive --output /mnt/work/ag-general/mobile/inspect` at the same commit, then `find /mnt/work/ag-general/mobile/inspect -name '.env*' | wc -l` = 0.
 
-### S10. Tail, Agla: install the APK and log in (blocked by S9 and S4)
-- Proof: the tail's two lines, read by FamCircle and written on the row.
+### S10. Tail, Agla: install the APK and log in (blocked by S9, S4 and S8b)
+- Proof: the tail's lines, read by FamCircle and written on the row.
 
 ## Contracts
 
@@ -151,6 +159,8 @@ Each task: owner · needs · delivers · proof (readable on demand). Rows on `mo
 
 - `setting EXPO_TOKEN in /mnt/work/ag-general/mobile/.env.expo (ub02, ag-general)`. Check: `oct keys peek general` lists expo-token as placed.
 - `grant Bash(npm exec --no -- eas {whoami,init,credentials,build}:*) in the FamCircle lane settings (ub02)`. Check: S5's grep.
+- `object allowlist entry general-expo-token in /etc/fleet-secret/allowlist.json (ub02)`. Check: S7a3's read.
+- `object /mnt/work/ag-general/mobile (ub02), ag-general 700`. Check: S7b's stat.
 - Nothing else on any host: no Android SDK and no emulator; the build runs in EAS cloud (Bob 180853).
 
 ## Not in this spine
