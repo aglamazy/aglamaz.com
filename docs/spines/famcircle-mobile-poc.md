@@ -4,7 +4,7 @@ Manager: General. Developer: FamCircle (queue FamCircle, account ag-general, hom
 Platform expert: Mobile. Sources: Agla 180830, 180841, 180852 ("Do it in mobile branch, will be merged when
 successful"), 180866, 180887, 180905, 180910, 180915 (MD reviewed by Mobile, Dasi, FamCircle, Librarian if needed, before rows).
 Product spec: Mobile 180912. Platform input: https://claude.ai/artifact/1PpfvjMdRLUb7f32jy2ZEt.
-Reviews folded in: General 180893, Zach 180898/180929, Bob 180926/180956, Beth 180954, Ant 180955, Buddy 180958/180979, Dasi 180972/180993 (PASS), custodian 180980/180990, FamCircle 180981/180994, Ant 180991, Shuki 180996, Mobile 180935, Shuki 180922 (via Mobile 180936),
+Reviews folded in: General 180893, Zach 180898/180929, Bob 180926/180956, Beth 180954, Ant 180955, Buddy 180958/180979, Dasi 180972/180993 (PASS), custodian 180980/180990, FamCircle 180981/180994, Ant 180991/181012, Shuki 180996, Bob 181001, custodian 181011, Mobile 180935, Shuki 180922 (via Mobile 180936),
 Dasi 180932 (via Mobile 180941), FamCircle 180951. Code facts: aglamazy/aglamaz.com dev 2252926.
 
 ## Decisions open with Agla (Mobile asked him in one message, 180941)
@@ -75,9 +75,9 @@ Each task: owner · needs · delivers · proof (readable on demand). Rows on `mo
 - Needs: D3, the account's email. Beth 180954: there is no fleet mailbox; Beth reads only Agla's personal Gmail.
 - Bob 180956 measured: signup is email-first, with GitHub/Google buttons and no captcha at load. The next step mails a code or link, so whoever reads the D3 mailbox does the mail step. With Agla's Gmail that is Beth's reader, with no hand of his.
 - Named risk (Bob 180983): a captcha after submitting, or Expo refusing a plus-address, can only be seen by submitting. At the run, Bob stops on anything other than the mailed code, quotes it on the row, and it becomes a run-all item.
-- Still in Bob's dry run before filing: whether Expo robot users need an organization account (if yes, S6 also creates the organization).
+- Named risk (Bob 181001; Expo's docs don't say): robot users may need an Expo organization. If the console offers no robot on the personal account, S6 creates an organization owned by the same account and makes the robot there with the narrowest role. A personal access token is not the fallback.
 - Delivers: an Expo account with 2FA on, and a robot-user access token with the narrowest role (not a personal token), handed to Zach for custody (never printed, never in argv). The 2FA TOTP seed and the recovery codes also go into Zach's custody, never printed, so the account and the keystore EAS holds for it survive any session.
-- Proof: the account name and "2FA on" on the row; Zach's custody peek (len/last-4) of the token, the TOTP seed and the recovery codes in S7c.
+- Proof: the account name and "2FA on" on the row; Zach's custody listing (name, mode, length) of the token, the TOTP seed and the recovery codes in S7c.
 
 ### S7a1. Ant, Octopus dev: the allowlist entry in source (Ant 180955 offered it on a row; Zach has no Octopus clone, 180980)
 - Needs: S7c (Ant 180991: the custody file must exist first); Shuki's review of the entry, as an edge (a Shuki review row that S7a1's merge waits on). The entry shape is read from the dev file at the time of the commit.
@@ -98,7 +98,8 @@ Each task: owner · needs · delivers · proof (readable on demand). Rows on `mo
 
 ### S7c. Zach: custody capture (needs S6)
 - Delivers: the robot token in custody at /home/yaakov/develop/Buddy/secrets/env/expo-token.env (EXPO_TOKEN). The 2FA TOTP seed and the recovery codes are custody-only: mode 600, no allowlist entry, never placed on a box (custodian 180990). Captured with rotate_secret.py capture-to-file.
-- Proof: a custody peek (len/last-4) of each of the three, on the row.
+- Needs: S6 (a person mints the token in the console and reads out the seed and codes into the capture).
+- Proof: a custody listing on the row: name, mode 600 and length for each of the three files, never a value (`oct keys peek` reads only allowlisted entries, custodian 181011). EXPO_TOKEN is proved working by `eas whoami` in S9.
 
 ### S7. Zach: EXPO_TOKEN placed for ag-general
 - Needs: S7c, S7a3, S7b. Outside wait: custodian#381 (see Outside waits).
