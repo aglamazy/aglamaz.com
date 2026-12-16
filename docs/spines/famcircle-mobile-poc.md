@@ -4,21 +4,21 @@ Manager: General. Developer: FamCircle (queue FamCircle, account ag-general, hom
 Platform expert: Mobile. Sources: Agla 180830, 180841, 180852 ("Do it in mobile branch, will be merged when
 successful"), 180866, 180887, 180905, 180910, 180915 (MD reviewed by Mobile, Dasi, FamCircle, Librarian if needed, before rows).
 Product spec: Mobile 180912. Platform input: https://claude.ai/artifact/1PpfvjMdRLUb7f32jy2ZEt.
-Reviews folded in: General 180893, Zach 180898/180929, Bob 180926/180956, Beth 180954, Ant 180955, Buddy 180958/180979, Dasi 180972/180993 (PASS), custodian 180980/180990, FamCircle 180981/180994, Ant 180991/181012, Shuki 180996, Bob 181001, custodian 181011, Shuki 181014 (S5 PASS), FamCircle 181013, Mobile 180935, Shuki 180922 (via Mobile 180936),
+Reviews folded in: General 180893, Zach 180898/180929, Bob 180926/180956, Beth 180954, Ant 180955, Buddy 180958/180979, Dasi 180972/180993 (PASS), custodian 180980/180990, FamCircle 180981/180994, Ant 180991/181012, Shuki 180996, Bob 181001, custodian 181011, Shuki 181014 (S5 PASS), FamCircle 181013, Mobile 181021 (agree S8/S9; Agla 180963 Google login, D2), Mobile 180935, Shuki 180922 (via Mobile 180936),
 Dasi 180932 (via Mobile 180941), FamCircle 180951. Code facts: aglamazy/aglamaz.com dev 2252926.
 
 ## Decisions open with Agla (Mobile asked him in one message, 180941)
 
 - D1 Branch: S3 ships through dev to aglamaz.com (the phone needs it). S2 goes to dev, or stays on `mobile` until the verdict. Mobile recommends `mobile`. **S2's target is held until he answers;** S8 then branches from S2's sha on whichever branch it lands.
-- D2 Refresh-token revocation (verifyRefreshToken never reads a store, so a lost phone means 30 days of access): either a revocation row that S4 waits on, or an accepted residue for the POC. **S4 is not filed until he answers;** if the answer is a row, it enters this spine as S3r and S4 is blocked on it.
+- D2 answered (Agla 180963): revocation is an ordinary dev ticket outside the spine, famcircle#207 "Refresh tokens revocable" (approved, Dasi passed). S4 is blocked by famcircle#207; there is no S3r.
 - D3 Expo account email: there is no fleet mailbox (Beth 180954). General recommends a plus-address of Agla's own Gmail, so Beth's reader can carry the verification mail with no hand of his. **S6 is not filed until he answers.** Asked through Buddy.
-- Not open any more: a password on Agla's account. S1 measured providers `google.com,password`, so no reset is needed and Shuki 9.4 is moot.
+- Login is Google (Agla 180963: "Aglamaz.com uses Google login"). The app signs in with native Google sign-in; email/password is not the POC's path.
 
 ## Tail
 
 Agla's Android phone runs an APK built by EAS from branch `mobile`. He logs in with his own aglamaz.com
-email and password, and the family home shows aglamaz.com's family. Read on demand as:
-1. a login-audit record for his memberId with `client: "mobile"` and provider `password`, written after S9's build time (S3 adds the field);
+Google account, and the family home shows aglamaz.com's family. Read on demand as:
+1. a login-audit record for his memberId with `client: "mobile"` and provider `google.com`, written after S9's build time (S3 adds the field);
 2. Agla's own word in his thread, "I see my family" (the home half of the success criterion; the data path itself was proved in S8b);
 3. no-regression check, true before the spine as well: `curl -sI https://aglamaz.com/he` answers 200.
 Only the tail uses Agla's login. Every lane tests with the test member (S1).
@@ -32,6 +32,7 @@ Each task: owner · needs · delivers · proof (readable on demand). Rows on `mo
   - Agla's provider ids are `google.com,password`, and Email/Password is enabled=true;
   - (a) a test member exists: DEV_TEST_USER is a Firebase user with provider `password` and a member record on the aglamaz.com site. It already exists, so the spine creates no member and needs no invite;
   - (b) identitytoolkit with the public web key and no Referer → 200 (no referrer restriction).
+- Still to measure before filing: (d) who owns the Firebase / Google Cloud console for this project (the actor for S9f), and the project's web OAuth client id is readable (public; the S8 webClientId).
 - (c) the JWT siteId (from NEXT_SITE_ID) vs GET /api/site's id cannot be measured read-only (it needs a production login). It moves to S8b.
 - Proof: the values above, on the row.
 
@@ -63,7 +64,7 @@ Each task: owner · needs · delivers · proof (readable on demand). Rows on `mo
   - Local: `curl -s -X POST localhost:3000/api/auth/refresh -H 'content-type: application/json' -d '{"refreshToken":"x"}'` shows `invalid_body_token`.
 
 ### S4. Agla: dev→main merge that carries S3 (and S2 if D1 says dev); his act, the normal batch
-- Needs: S3 on dev; D2 answered (if it says a row, S3r on dev too). General hands him the compare link `github.com/aglamazy/aglamaz.com/compare/main...dev`, checked as pushed and mergeable.
+- Needs: S3 on dev; famcircle#207 (approved, outside the spine; S4 is blocked on it). General hands him the compare link `github.com/aglamazy/aglamaz.com/compare/main...dev`, checked as pushed and mergeable.
 - Proof: `curl -s -X POST https://aglamaz.com/api/auth/refresh -H 'content-type: application/json' -d '{"refreshToken":"x"}'` shows reason `invalid_body_token` (`missing_cookie` before).
 
 ### S5. Agla: the FamCircle lane allow rules (his act; Shuki reviews first)
@@ -111,7 +112,8 @@ Each task: owner · needs · delivers · proof (readable on demand). Rows on `mo
 - Delivers: `mobile/` with Expo (the current SDK, which must ship React 19 to match the web), expo-router, TypeScript and its own phone UI.
   - Metro: `watchFolders=[<root>/src/shared]`, `resolver.nodeModulesPaths=[mobile/node_modules]`, `disableHierarchicalLookup=true`. The alias works through `experiments.tsconfigPaths` (or babel module-resolver).
   - Every package src/shared imports (zustand, i18next, md5, …) is declared in mobile/package.json at the web's versions.
-  - Firebase: `initializeAuth` with `inMemoryPersistence`, then signInWithEmailAndPassword, then shared/auth (`client:"mobile"`), then the token pair in expo-secure-store.
+  - Login (Agla 180963, Google): `@react-native-google-signin/google-signin` with its Expo config plugin (EAS build, not Expo Go), then `GoogleAuthProvider.credential(idToken)`, then `signInWithCredential` on `initializeAuth(inMemoryPersistence)`, then shared/auth `{idToken, client:"mobile"}`, then the token pair in expo-secure-store. webClientId is the project's web OAuth client id (public, in eas.json env).
+  - The contract smoke (below) logs in the test member with its password through the Firebase REST API. It proves the server path, not the Google screen.
   - Home: the shared stores and the Bearer API client against https://aglamaz.com; `getSiteId` = GET {base}/api/site.
   - Locale he: `I18nManager.forceRTL(true)` at startup, covered by a unit test. There is no screenshot here: no host has an emulator.
   - app.json `android.package` = `com.aglamaz.famcircle` (a contract; permanent once in a store).
@@ -135,7 +137,13 @@ Each task: owner · needs · delivers · proof (readable on demand). Rows on `mo
   - `npm exec --no -- eas build:list --platform android --limit 1 --json --non-interactive` shows FINISHED, the artifact URL and an .apk;
   - no `.env*` in what uploads: `npm exec --no -- eas build:inspect --platform android --profile preview --stage archive --output /mnt/work/ag-general/mobile/inspect` at the same commit, then `find /mnt/work/ag-general/mobile/inspect -name '.env*' | wc -l` = 0.
 
-### S10. Tail, Agla: install the APK and log in (blocked by S9, S4 and S8b)
+### S9f. Firebase console owner (named by S1 d): register the Android app (blocked by S9)
+- Needs: S9's keystore SHA-1. It is read without Java from the APK's v1 signature: `unzip -p app.apk 'META-INF/*.RSA' | openssl pkcs7 -inform DER -print_certs | openssl x509 -noout -fingerprint -sha1`, or with `eas credentials`.
+- Delivers: an Android app registered in the Firebase project: package com.aglamaz.famcircle plus that SHA-1, which creates the Android OAuth client that native Google sign-in needs. The APK need not be rebuilt.
+- Proof: the console's app list shows the package with the SHA-1 (a screenshot or the Firebase CLI `apps:list ANDROID` and `apps:android:sha:list` output on the row).
+- If the owner is Agla only, this is his act, counted below.
+
+### S10. Tail, Agla: install the APK and log in (blocked by S9, S9f, S4 and S8b)
 - Proof: the tail's lines, read by FamCircle and written on the row.
 
 ## Contracts
@@ -151,15 +159,18 @@ Each task: owner · needs · delivers · proof (readable on demand). Rows on `mo
 
 ## Agla's acts (counted)
 
-1. D1 and D2 (Mobile asked, 180941); D3 (asked through Buddy).
+1. D1 (Mobile asked, 180941) and D3 (asked through Buddy). D2 is answered: famcircle#207.
 2. Approve the spine (by its tail).
 3. S5: type the four eas allow rules in the FamCircle lane's /permissions.
 4. S4: the dev→main merge in the normal batch.
 5. S10: install the APK (allow "install unknown apps" once) and log in.
-6. S7a2: an Octopus dev→main merge containing the entry (possibly the same merge as buddy_infra#1814).
-7. Only if needed: an Expo signup step as a run-all item.
+6. S9f: register the Android app in Firebase, if S1 (d) names him as the only console owner.
+7. S7a2: an Octopus dev→main merge containing the entry (possibly the same merge as buddy_infra#1814).
+8. Only if needed: an Expo signup step as a run-all item.
 
 ## Outside waits
+
+- famcircle#207 (approved, Agla 180963): refresh-token revocation on dev; S4 is blocked by it.
 
 - custodian#381 (approved, running): `oct keys install` on ub02. Its chain still has two tasks Agla has not approved: ant_executor#3740 and buddy_infra#1814, both on his list through Buddy. S7 is filed blocked on custodian#381 only once both are approved. Until then the spine runs up to S7 and holds there with a named state.
 
@@ -176,4 +187,4 @@ Each task: owner · needs · delivers · proof (readable on demand). Rows on `mo
 - Merging `mobile`: its own row, once Agla calls the POC a success (180852).
 - 11 .tsx files with raw fetch(): a follow-up row.
 - npm workspaces (apps/web, packages/shared), with Librarian: after the POC.
-- Refresh-token revocation: inside the spine as S3r only if D2 says so.
+- Refresh-token revocation: famcircle#207, an ordinary dev ticket (Agla 180963); S4 waits on it.
