@@ -4,12 +4,12 @@ Manager: General. Developer: FamCircle (queue FamCircle, account ag-general, hom
 Platform expert: Mobile. Sources: Agla 180830, 180841, 180852 ("Do it in mobile branch, will be merged when
 successful"), 180866, 180887, 180905, 180910, 180915 (MD reviewed by Mobile, Dasi, FamCircle, Librarian if needed, before rows).
 Product spec: Mobile 180912, replaced by the amendment 181052 (Google login, per Agla 180963; page version 1797430781-1bc9). Platform input: https://claude.ai/artifact/1PpfvjMdRLUb7f32jy2ZEt.
-Reviews folded in: General 180893, Zach 180898/180929, Bob 180926/180956, Beth 180954, Ant 180955, Buddy 180958/180979, Dasi 180972/180993 (PASS), custodian 180980/180990, FamCircle 180981/180994, Ant 180991/181012, Shuki 180996, Bob 181001, custodian 181011, Shuki 181014 (S5 PASS), FamCircle 181013, Dasi 181039 (delta PASS), FamCircle 181040 (S1 d), Mobile 181021/181035 (agree v6 with the S9f fix; Agla 180963 Google login, D2), Mobile 180935, Shuki 180922 (via Mobile 180936),
+Reviews folded in: General 180893, Zach 180898/180929, Bob 180926/180956, Beth 180954, Ant 180955, Buddy 180958/180979, Dasi 180972/180993 (PASS), custodian 180980/180990, FamCircle 180981/180994, Ant 180991/181012, Shuki 180996, Bob 181001, custodian 181011, Shuki 181014 (S5 PASS), FamCircle 181013, Dasi 181039 (delta PASS), FamCircle 181040 (S1 d), Buddy 181071/181086 (D1), Mobile 181021/181035 (agree v6 with the S9f fix; Agla 180963 Google login, D2), Mobile 180935, Shuki 180922 (via Mobile 180936),
 Dasi 180932 (via Mobile 180941), FamCircle 180951. Code facts: aglamazy/aglamaz.com dev 2252926.
 
 ## Decisions open with Agla (Mobile asked him in one message, 180941)
 
-- D1 Branch: S3 ships through dev to aglamaz.com (the phone needs it). S2 goes to dev, or stays on `mobile` until the verdict. Mobile recommends `mobile`. **S2's target is held until he answers;** S8 then branches from S2's sha on whichever branch it lands.
+- D1 decided (Buddy 181071, confirmed 181086): S2, the shared-code refactor, stays on branch `mobile` until Agla calls the POC a success; nothing of it ships to aglamaz.com before then. S3 ships through dev after famcircle#207.
 - D2 answered (Agla 180963): revocation is an ordinary dev ticket outside the spine, famcircle#207 "Refresh tokens revocable" (approved, Dasi passed). S4 is blocked by famcircle#207; there is no S3r.
 - D3 Expo account email: there is no fleet mailbox (Beth 180954). General recommends a plus-address of Agla's own Gmail, so Beth's reader can carry the verification mail with no hand of his. **S6 is not filed until he answers.** Asked through Buddy.
 - Login is Google (Agla 180963: "Aglamaz.com uses Google login"). The app signs in with native Google sign-in; email/password is not the POC's path.
@@ -37,15 +37,15 @@ Each task: owner · needs · delivers · proof (readable on demand). Rows on `mo
 - (c) the JWT siteId (from NEXT_SITE_ID) vs GET /api/site's id cannot be measured read-only (it needs a production login). It moves to S8b.
 - Proof: the values above, on the row.
 
-### S2. FamCircle: shared core extraction (target branch per D1)
-- Needs: D1.
+### S2. FamCircle, branch `mobile`: shared core extraction (Agla 180852; Buddy 181071)
+- Needs: nothing. D1 is decided: `mobile` (Buddy 181071). Branch `mobile` is created from dev.
 - Delivers: `src/shared/{api,stores,routes,i18n,auth,entities}`, imported as `@/shared/*` (→ src/shared/*; no alias change):
   - `createApiClient({ baseUrl, getAccessToken, refresh, getSiteId, onAuthFailure })` with a web adapter;
   - stores with state and actions only, and a web-only `hydrateFromDom()` (`__USER__`, `__MEMBER__`, `__SITE_INFO__`, `__READONLY__`);
   - pure entities: User.ts loses apiFetchSilent; Blessing/Anniversary switch to `import type` from LocalizationService.client;
   - routes, urls and the i18n core move into shared;
   - `mobile` goes into the tsconfig exclude and the eslint ignore lists.
-- Proof: the sha. Through batchq: `npm test` green and `npm run build` green. `grep -rlE "from ['\"]next/|\bwindow\.|\bdocument\.|react-dom" src/shared | wc -l` = 0. Client-side page check (Dasi): a Playwright run on localhost at S2's sha, logged in as the test member, shows /app rendering the home with its data: the site name, at least one picture tile and the anniversaries block (selectors named in the test). It also checks that no apiFetch error was logged to the console.
+- Proof: the sha. Through batchq: `npm test` green and `npm run build` green. `grep -rlE "from ['\"]next/|\bwindow\.|\bdocument\.|react-dom" src/shared | wc -l` = 0. Client-side page check, run by the FamCircle lane itself, with its output on the row: a Playwright run on localhost at S2's sha, logged in as the test member, shows /app rendering the home with its data: the site name, at least one picture tile and the anniversaries block (selectors named in the test). It also checks that no apiFetch error was logged to the console.
 
 ### S3. FamCircle, dev: server change (parallel to S2; ships to aglamaz.com)
 - Needs: nothing.
@@ -64,7 +64,7 @@ Each task: owner · needs · delivers · proof (readable on demand). Rows on `mo
   - negative (Shuki 9.2): a refresh JWT sent as Bearer → 401; an expired token → 401; a bad signature → 401; a member of site A → 403 on site B; cookie plus Bearer → the cookie identity is used; no Access-Control-* header on any auth route.
   - Local: `curl -s -X POST localhost:3000/api/auth/refresh -H 'content-type: application/json' -d '{"refreshToken":"x"}'` shows `invalid_body_token`.
 
-### S4. Agla: dev→main merge that carries S3 (and S2 if D1 says dev); his act, the normal batch
+### S4. Agla: dev→main merge that carries S3 (not S2, which stays on `mobile`); his act, the normal batch
 - Needs: S3 on dev; famcircle#207 (approved, outside the spine; S4 is blocked on it). General hands him the compare link `github.com/aglamazy/aglamaz.com/compare/main...dev`, checked as pushed and mergeable.
 - Proof: `curl -s -X POST https://aglamaz.com/api/auth/refresh -H 'content-type: application/json' -d '{"refreshToken":"x"}'` shows reason `invalid_body_token` (`missing_cookie` before).
 
@@ -109,7 +109,7 @@ Each task: owner · needs · delivers · proof (readable on demand). Rows on `mo
 - Proof: `oct keys peek general` lists expo-token as placed (len/last-4). The seed and the codes are not placed (custody only, S7c).
 
 ### S8. FamCircle, branch `mobile`: the Expo app
-- Needs: S2's sha (branch `mobile` from it); S1 (a) and (b). (c) is measured in S8b, after this task.
+- Needs: S2 on `mobile`; S3 on dev, with dev merged into `mobile` so the local server at the contract smoke carries S3; S1 (a) and (b). (c) is measured in S8b, after this task.
 - Delivers: `mobile/` with Expo (the current SDK, which must ship React 19 to match the web), expo-router, TypeScript and its own phone UI.
   - Metro: `watchFolders=[<root>/src/shared]`, `resolver.nodeModulesPaths=[mobile/node_modules]`, `disableHierarchicalLookup=true`. The alias works through `experiments.tsconfigPaths` (or babel module-resolver).
   - Every package src/shared imports (zustand, i18next, md5, …) is declared in mobile/package.json at the web's versions.
@@ -159,7 +159,7 @@ Each task: owner · needs · delivers · proof (readable on demand). Rows on `mo
 
 ## Agla's acts (counted)
 
-1. D1 (Mobile asked, 180941) and D3 (asked through Buddy). D2 is answered: famcircle#207.
+1. D3 (asked through Buddy). D1 is decided by Buddy (181071) and D2 by Agla (famcircle#207).
 2. Approve the spine (by its tail).
 3. S5: type the four eas allow rules in the FamCircle lane's /permissions.
 4. S4: the dev→main merge in the normal batch.
