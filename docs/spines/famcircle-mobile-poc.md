@@ -4,7 +4,7 @@ Manager: General. Developer: FamCircle (queue FamCircle, account ag-general, hom
 Platform expert: Mobile. Sources: Agla 180830, 180841, 180852 ("Do it in mobile branch, will be merged when
 successful"), 180866, 180887, 180905, 180910, 180915 (MD reviewed by Mobile, Dasi, FamCircle, Librarian if needed, before rows).
 Product spec: Mobile 180912. Platform input: https://claude.ai/artifact/1PpfvjMdRLUb7f32jy2ZEt.
-Reviews folded in: General 180893, Zach 180898/180929, Bob 180926/180956, Beth 180954, Ant 180955, Buddy 180958/180979, Dasi 180972/180993 (PASS), custodian 180980/180990, FamCircle 180981/180994, Ant 180991/181012, Shuki 180996, Bob 181001, custodian 181011, Shuki 181014 (S5 PASS), FamCircle 181013, Mobile 181021 (agree S8/S9; Agla 180963 Google login, D2), Mobile 180935, Shuki 180922 (via Mobile 180936),
+Reviews folded in: General 180893, Zach 180898/180929, Bob 180926/180956, Beth 180954, Ant 180955, Buddy 180958/180979, Dasi 180972/180993 (PASS), custodian 180980/180990, FamCircle 180981/180994, Ant 180991/181012, Shuki 180996, Bob 181001, custodian 181011, Shuki 181014 (S5 PASS), FamCircle 181013, Mobile 181021/181035 (agree v6 with the S9f fix; Agla 180963 Google login, D2), Mobile 180935, Shuki 180922 (via Mobile 180936),
 Dasi 180932 (via Mobile 180941), FamCircle 180951. Code facts: aglamazy/aglamaz.com dev 2252926.
 
 ## Decisions open with Agla (Mobile asked him in one message, 180941)
@@ -138,7 +138,7 @@ Each task: owner · needs · delivers · proof (readable on demand). Rows on `mo
   - no `.env*` in what uploads: `npm exec --no -- eas build:inspect --platform android --profile preview --stage archive --output /mnt/work/ag-general/mobile/inspect` at the same commit, then `find /mnt/work/ag-general/mobile/inspect -name '.env*' | wc -l` = 0.
 
 ### S9f. Firebase console owner (named by S1 d): register the Android app (blocked by S9)
-- Needs: S9's keystore SHA-1. It is read without Java from the APK's v1 signature: `unzip -p app.apk 'META-INF/*.RSA' | openssl pkcs7 -inform DER -print_certs | openssl x509 -noout -fingerprint -sha1`, or with `eas credentials`.
+- Needs: S9's keystore SHA-1. Primary path: `npm exec --no -- eas credentials --platform android`, which shows it. Fallback: the openssl one-liner on the APK's v1 signature (`unzip -p app.apk 'META-INF/*.RSA' | openssl pkcs7 -inform DER -print_certs | openssl x509 -noout -fingerprint -sha1`), which may find nothing because minSdk ≥ 24 builds are often v2/v3 only (Mobile 181035). The row says which path worked. If the eas path is interactive in the pinned version, that step is named before filing, like the keystore step in S9.
 - Delivers: an Android app registered in the Firebase project: package com.aglamaz.famcircle plus that SHA-1, which creates the Android OAuth client that native Google sign-in needs. The APK need not be rebuilt.
 - Proof: the console's app list shows the package with the SHA-1 (a screenshot or the Firebase CLI `apps:list ANDROID` and `apps:android:sha:list` output on the row).
 - If the owner is Agla only, this is his act, counted below.
