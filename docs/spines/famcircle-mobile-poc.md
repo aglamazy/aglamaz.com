@@ -4,7 +4,7 @@ Manager: General. Developer: FamCircle (queue FamCircle, account ag-general, hom
 Platform expert: Mobile. Sources: Agla 180830, 180841, 180852 ("Do it in mobile branch, will be merged when
 successful"), 180866, 180887, 180905, 180910, 180915 (MD reviewed by Mobile, Dasi, FamCircle, Librarian if needed, before rows).
 Product spec: Mobile 180912. Platform input: https://claude.ai/artifact/1PpfvjMdRLUb7f32jy2ZEt.
-Reviews folded in: General 180893, Zach 180898/180929, Bob 180926/180956, Beth 180954, Ant 180955, Buddy 180958/180979, Dasi 180972, custodian 180980, FamCircle 180981, Mobile 180935, Shuki 180922 (via Mobile 180936),
+Reviews folded in: General 180893, Zach 180898/180929, Bob 180926/180956, Beth 180954, Ant 180955, Buddy 180958/180979, Dasi 180972/180993 (PASS), custodian 180980/180990, FamCircle 180981/180994, Ant 180991, Shuki 180996, Mobile 180935, Shuki 180922 (via Mobile 180936),
 Dasi 180932 (via Mobile 180941), FamCircle 180951. Code facts: aglamazy/aglamaz.com dev 2252926.
 
 ## Decisions open with Agla (Mobile asked him in one message, 180941)
@@ -77,11 +77,11 @@ Each task: owner · needs · delivers · proof (readable on demand). Rows on `mo
 - Named risk (Bob 180983): a captcha after submitting, or Expo refusing a plus-address, can only be seen by submitting. At the run, Bob stops on anything other than the mailed code, quotes it on the row, and it becomes a run-all item.
 - Still in Bob's dry run before filing: whether Expo robot users need an organization account (if yes, S6 also creates the organization).
 - Delivers: an Expo account with 2FA on, and a robot-user access token with the narrowest role (not a personal token), handed to Zach for custody (never printed, never in argv). The 2FA TOTP seed and the recovery codes also go into Zach's custody, never printed, so the account and the keystore EAS holds for it survive any session.
-- Proof: the account name and "2FA on" on the row; Zach's custody peek (len/last-4) of the token, the TOTP seed and the recovery codes in S7.
+- Proof: the account name and "2FA on" on the row; Zach's custody peek (len/last-4) of the token, the TOTP seed and the recovery codes in S7c.
 
 ### S7a1. Ant, Octopus dev: the allowlist entry in source (Ant 180955 offered it on a row; Zach has no Octopus clone, 180980)
-- Needs: Shuki's review of the entry, as an edge (a Shuki review row that S7a1's merge waits on). The entry shape is read from the dev file at the time of the commit.
-- Delivers: in Agents-Head/Octopus `tools/fleet-secret/allowlist.json`, the entry `general-expo-token`: host ub02, lane general, key_name expo-token, custody_path /home/yaakov/develop/Buddy/secrets/env/expo-token.env, account ag-general, path /mnt/work/ag-general/mobile/.env.expo, key EXPO_TOKEN, form env, rotate {"provider":"console"}. Ant measured that the path passes path_refusal for form env and that every entry needs `host` (since 71a00b3c).
+- Needs: S7c (Ant 180991: the custody file must exist first); Shuki's review of the entry, as an edge (a Shuki review row that S7a1's merge waits on). The entry shape is read from the dev file at the time of the commit.
+- Delivers: in Agents-Head/Octopus `tools/fleet-secret/allowlist.json`, the entry `general-expo-token`: host ub02, lane general, key_name expo-token, custody_path /home/yaakov/develop/Buddy/secrets/env/expo-token.env, account ag-general, path /mnt/work/ag-general/mobile/expo/.env.expo, key EXPO_TOKEN, form env, rotate {"provider":"console"}. Ant measured that the path passes path_refusal for form env and that every entry needs `host` (since 71a00b3c).
 - Proof: the Octopus dev sha, and the entry's id read from that file at that sha.
 
 ### S7a2. Agla: an Octopus dev→main merge that contains S7a1 (his act)
@@ -93,15 +93,19 @@ Each task: owner · needs · delivers · proof (readable on demand). Rows on `mo
 - Proof: reading /etc/fleet-secret/allowlist.json on ub02 shows the id `general-expo-token`.
 
 ### S7b. General: the token and build directory
-- Delivers: `/mnt/work/ag-general/mobile/`, owned by ag-general, mode 700, with a README giving owner General, this spine and an expiry at the POC verdict.
-- Proof: `stat -c '%U %a' /mnt/work/ag-general/mobile` → `ag-general 700`.
+- Delivers: `/mnt/work/ag-general/mobile/` with sibling subdirectories `expo/` (the token; any keystore download) and `clone/` (the build tree), all owned by ag-general, mode 700, with a README giving owner General, this spine and an expiry at the POC verdict.
+- Proof: `stat -c '%U %a' /mnt/work/ag-general/mobile /mnt/work/ag-general/mobile/expo /mnt/work/ag-general/mobile/clone` → `ag-general 700` on each.
 
-### S7. Zach: EXPO_TOKEN into custody and placed for ag-general
-- Needs: S6, S7a3, S7b. Outside wait: custodian#381 (see Outside waits).
-- Proof: `oct keys peek general` lists expo-token as placed (len/last-4).
+### S7c. Zach: custody capture (needs S6)
+- Delivers: the robot token in custody at /home/yaakov/develop/Buddy/secrets/env/expo-token.env (EXPO_TOKEN). The 2FA TOTP seed and the recovery codes are custody-only: mode 600, no allowlist entry, never placed on a box (custodian 180990). Captured with rotate_secret.py capture-to-file.
+- Proof: a custody peek (len/last-4) of each of the three, on the row.
+
+### S7. Zach: EXPO_TOKEN placed for ag-general
+- Needs: S7c, S7a3, S7b. Outside wait: custodian#381 (see Outside waits).
+- Proof: `oct keys peek general` lists expo-token as placed (len/last-4). The seed and the codes are not placed (custody only, S7c).
 
 ### S8. FamCircle, branch `mobile`: the Expo app
-- Needs: S2's sha (branch `mobile` from it); S1 (a) to (c).
+- Needs: S2's sha (branch `mobile` from it); S1 (a) and (b). (c) is measured in S8b, after this task.
 - Delivers: `mobile/` with Expo (the current SDK, which must ship React 19 to match the web), expo-router, TypeScript and its own phone UI.
   - Metro: `watchFolders=[<root>/src/shared]`, `resolver.nodeModulesPaths=[mobile/node_modules]`, `disableHierarchicalLookup=true`. The alias works through `experiments.tsconfigPaths` (or babel module-resolver).
   - Every package src/shared imports (zustand, i18next, md5, …) is declared in mobile/package.json at the web's versions.
@@ -111,7 +115,7 @@ Each task: owner · needs · delivers · proof (readable on demand). Rows on `mo
   - app.json `android.package` = `com.aglamaz.famcircle` (a contract; permanent once in a store).
   - No expo-updates. mobile/package-lock.json committed; install with `--ignore-scripts` where the build allows.
   - eas-cli and expo pinned as devDependencies, run only as `npm exec --no -- …`.
-- Proof: the sha on `mobile`. Through batchq: `npm --prefix mobile test` green, and `npm exec --no -- expo export --platform android` from a clean clone in /mnt/work/ag-general/mobile with no root node_modules exits 0. `grep -c expo-updates mobile/package.json` = 0. Contract smoke (Dasi): a node script, `mobile/scripts/contract-smoke.ts`, runs the same shared/auth and createApiClient code as the test member against localhost at S3's sha: login with client:"mobile", refresh with the body, then the 7 home calls with Bearer, all 200. Its output goes on the row.
+- Proof: the sha on `mobile`. Through batchq: `npm --prefix mobile test` green, and `npm exec --no -- expo export --platform android` from a clean clone in /mnt/work/ag-general/mobile/clone with no root node_modules exits 0. `grep -c expo-updates mobile/package.json` = 0. Contract smoke (Dasi): a node script, `mobile/scripts/contract-smoke.ts`, runs the same shared/auth and createApiClient code as the test member against localhost at S3's sha: login with client:"mobile", refresh with the body, then the 7 home calls with Bearer, all 200. Its output goes on the row.
 
 ### S8b. FamCircle: contract smoke against aglamaz.com (blocked by S4 and S8)
 - Delivers: the same contract-smoke script, run once against https://aglamaz.com as the test member. It also measures S1 (c): the decoded access-JWT siteId equals GET https://aglamaz.com/api/site's id. That login writes one audit record for the test member (`client:"mobile"`), which is expected.
@@ -121,7 +125,8 @@ Each task: owner · needs · delivers · proof (readable on demand). Rows on `mo
 - Delivers:
   - eas.json: profile preview with `android.buildType: "apk"` and `distribution: "internal"`; `cli.requireCommit: true`; plus an `.easignore`.
   - `eas init --non-interactive` writes projectId into app.json (committed on `mobile`).
-  - The build runs from a clean clone in /mnt/work/ag-general/mobile, after `set -a; . /mnt/work/ag-general/mobile/.env.expo; set +a`.
+  - The build runs from a clean clone in /mnt/work/ag-general/mobile/clone (a sibling of expo/, so the token never sits in the tree eas uploads; Shuki 180996), after `set -a; . /mnt/work/ag-general/mobile/expo/.env.expo; set +a`.
+  - No `--auto-submit`, no build:cancel/delete. If `eas credentials` downloads the keystore, it stays under /mnt/work/ag-general/mobile/expo (700), never in clone/.
   - The Android keystore is generated and held by EAS, accepted for the POC (a key loss blocks updates). Whether `--non-interactive` creates it on the first build is measured in this task's dry run; if it can't, the interactive `eas credentials` step is named before filing.
 - Proof:
   - `npm exec --no -- eas whoami` shows the fleet account;
@@ -140,7 +145,7 @@ Each task: owner · needs · delivers · proof (readable on demand). Rows on `mo
 | API base and family | https://aglamaz.com; family = GET /api/site (by host), equal to the JWT siteId (S1 c) | FamCircle | app |
 | Shared imports | `@/shared/*` → `src/shared/*` | FamCircle (S2) | web, app |
 | Android package | `com.aglamaz.famcircle` | FamCircle (S8) | EAS, the phone |
-| EXPO_TOKEN | `/mnt/work/ag-general/mobile/.env.expo`, one line `EXPO_TOKEN=…`, ag-general, mode 600, sourced by the build script; a robot token | Bob mints (S6), Zach places (S7) | S9 |
+| EXPO_TOKEN | `/mnt/work/ag-general/mobile/expo/.env.expo`, one line `EXPO_TOKEN=…`, ag-general, mode 600, sourced by the build script; a robot token | Bob mints (S6), Zach places (S7) | S9 |
 
 ## Agla's acts (counted)
 
@@ -158,10 +163,10 @@ Each task: owner · needs · delivers · proof (readable on demand). Rows on `mo
 
 ## What the host must have (deploy-requires)
 
-- `setting EXPO_TOKEN in /mnt/work/ag-general/mobile/.env.expo (ub02, ag-general)`. Check: `oct keys peek general` lists expo-token as placed.
+- `setting EXPO_TOKEN in /mnt/work/ag-general/mobile/expo/.env.expo (ub02, ag-general)`. Check: `oct keys peek general` lists expo-token as placed.
 - `grant Bash(npm exec --no -- eas {whoami,init,credentials,build}:*) in the FamCircle lane settings (ub02)`. Check: S5's grep.
 - `object allowlist entry general-expo-token in /etc/fleet-secret/allowlist.json (ub02)`. Check: S7a3's read.
-- `object /mnt/work/ag-general/mobile (ub02), ag-general 700`. Check: S7b's stat.
+- `object /mnt/work/ag-general/mobile{,/expo,/clone} (ub02), ag-general 700`. Check: S7b's stat.
 - Nothing else on any host: no Android SDK and no emulator; the build runs in EAS cloud (Bob 180853).
 
 ## Not in this spine
