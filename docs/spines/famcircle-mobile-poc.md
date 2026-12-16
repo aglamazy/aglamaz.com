@@ -4,13 +4,14 @@ Manager: General. Developer: FamCircle (queue FamCircle, account ag-general, hom
 Platform expert: Mobile. Sources: Agla 180830, 180841, 180852 ("Do it in mobile branch, will be merged when
 successful"), 180866, 180887, 180905, 180910, 180915 (MD reviewed by Mobile, Dasi, FamCircle, Librarian if needed, before rows).
 Product spec: Mobile 180912. Platform input: https://claude.ai/artifact/1PpfvjMdRLUb7f32jy2ZEt.
-Reviews folded in: General 180893, Zach 180898/180929, Bob 180926, Mobile 180935, Shuki 180922 (via Mobile 180936),
+Reviews folded in: General 180893, Zach 180898/180929, Bob 180926/180956, Beth 180954, Ant 180955, Buddy 180958, Mobile 180935, Shuki 180922 (via Mobile 180936),
 Dasi 180932 (via Mobile 180941), FamCircle 180951. Code facts: aglamazy/aglamaz.com dev 2252926.
 
 ## Decisions open with Agla (Mobile asked him in one message, 180941)
 
 - D1 Branch: S3 ships through dev to aglamaz.com (the phone needs it). S2 goes to dev, or stays on `mobile` until the verdict. Mobile recommends `mobile`. **S2's target is held until he answers;** S8 then branches from S2's sha on whichever branch it lands.
 - D2 Refresh-token revocation (verifyRefreshToken never reads a store, so a lost phone means 30 days of access): either a revocation row that S4 waits on, or an accepted residue for the POC. **S4 is not filed until he answers;** if the answer is a row, it enters this spine as S3r and S4 is blocked on it.
+- D3 Expo account email: there is no fleet mailbox (Beth 180954). General recommends a plus-address of Agla's own Gmail, so Beth's reader can carry the verification mail with no hand of his. **S6 is not filed until he answers.** Asked through Buddy.
 - Not open any more: a password on Agla's account. S1 measured providers `google.com,password`, so no reset is needed and Shuki 9.4 is moot.
 
 ## Tail
@@ -67,22 +68,31 @@ Each task: owner · needs · delivers · proof (readable on demand). Rows on `mo
 - Delivers: `Bash(npm exec --no -- eas whoami:*)`, `…eas init:*`, `…eas credentials:*` and `…eas build:*`. No `eas update` (Dasi, Shuki).
 - Proof: `grep -c "npm exec --no -- eas" <FamCircle lane settings file>` = 4, and no line with `update`.
 
-### S6. Bob@ub02: fleet Expo account and robot token
-- Needs: the fleet mailbox Beth names (asked, 180943). Bob@ub02 measures whether expo.dev signup demands a human step (asked, 180939); a human step becomes a run-all item that Buddy prepares.
+### S6. Bob@ub02: Expo account and robot token
+- Needs: D3, the account's email. Beth 180954: there is no fleet mailbox; Beth reads only Agla's personal Gmail.
+- Bob 180956 measured: signup is email-first, with GitHub/Google buttons and no captcha at load. The next step mails a code or link, so whoever reads the D3 mailbox does the mail step. With Agla's Gmail that is Beth's reader, with no hand of his.
 - Delivers: an Expo account with 2FA on, and a robot-user access token with the narrowest role (not a personal token), handed to Zach for custody (never printed, never in argv).
 - Proof: the account name and "2FA on" on the row; Zach's custody peek (len/last-4) in S7.
 
-### S7a. Root writer: the allowlist entry (Zach cannot write /etc/fleet-secret/allowlist.json, root:root 644)
-- Owner: Ant, or an agla-run item Zach stages (asked Ant, 180946). Shuki reviews the entry first.
-- Delivers: entry `general-expo-token` (lane general, key_name expo-token, custody_path /home/yaakov/develop/Buddy/secrets/env/expo-token.env, account ag-general, path /mnt/work/ag-general/mobile/.env.expo, key EXPO_TOKEN, form env, rotate {"provider":"console"}).
-- Proof: reading the file shows the id `general-expo-token`.
+### S7a1. Zach, Octopus dev: the allowlist entry in source (Ant 180955)
+- Needs: nothing. Shuki reviews the entry before it merges.
+- Delivers: in Agents-Head/Octopus `tools/fleet-secret/allowlist.json`, the entry `general-expo-token`: host ub02, lane general, key_name expo-token, custody_path /home/yaakov/develop/Buddy/secrets/env/expo-token.env, account ag-general, path /mnt/work/ag-general/mobile/.env.expo, key EXPO_TOKEN, form env, rotate {"provider":"console"}. Ant measured that the path passes path_refusal for form env and that every entry needs `host` (since 71a00b3c).
+- Proof: the Octopus dev sha, and the entry's id read from that file at that sha.
+
+### S7a2. Agla: an Octopus dev→main merge that contains S7a1 (his act)
+- Needs: S7a1. If the custodian#381 chain's merge (buddy_infra#1814, at the sha Shuki passes) can still contain S7a1, it rides that merge; otherwise this is a later merge of his.
+- Proof: `git merge-base --is-ancestor <S7a1 sha> origin/main` in Octopus exits 0.
+
+### S7a3. Bob@ub02: root install of that Octopus main on ub02 (octopus-install, tools/fleet-secret/install.sh)
+- Needs: S7a2. Nobody hand-edits /etc/fleet-secret/allowlist.json; only install.sh writes it.
+- Proof: reading /etc/fleet-secret/allowlist.json on ub02 shows the id `general-expo-token`.
 
 ### S7b. General: the token and build directory
 - Delivers: `/mnt/work/ag-general/mobile/`, owned by ag-general, mode 700, with a README giving owner General, this spine and an expiry at the POC verdict.
 - Proof: `stat -c '%U %a' /mnt/work/ag-general/mobile` → `ag-general 700`.
 
 ### S7. Zach: EXPO_TOKEN into custody and placed for ag-general
-- Needs: S6, S7a, S7b. Outside wait: custodian#381 (see Outside waits).
+- Needs: S6, S7a3, S7b. Outside wait: custodian#381 (see Outside waits).
 - Proof: `oct keys peek general` lists expo-token as placed (len/last-4).
 
 ### S8. FamCircle, branch `mobile`: the Expo app
@@ -125,12 +135,13 @@ Each task: owner · needs · delivers · proof (readable on demand). Rows on `mo
 
 ## Agla's acts (counted)
 
-1. D1 and D2 (Mobile asked, 180941).
+1. D1 and D2 (Mobile asked, 180941); D3 (asked through Buddy).
 2. Approve the spine (by its tail).
 3. S5: type the four eas allow rules in the FamCircle lane's /permissions.
 4. S4: the dev→main merge in the normal batch.
 5. S10: install the APK (allow "install unknown apps" once) and log in.
-6. Only if needed: S7a or an Expo signup step as a run-all item.
+6. S7a2: an Octopus dev→main merge containing the entry (possibly the same merge as buddy_infra#1814).
+7. Only if needed: an Expo signup step as a run-all item.
 
 ## Outside waits
 
