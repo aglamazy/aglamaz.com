@@ -146,6 +146,19 @@ Each task: owner · needs · delivers · proof (readable on demand). Rows on `mo
 ### S10. Tail, Agla: install the APK and log in (blocked by S9, S9f, S4 and S8b)
 - Proof: the tail's lines, read by FamCircle and written on the row.
 
+## Rows (filed 2026-12-16, unapproved; Agla's one press on the tail approves the chain)
+
+| Task | Row | Blocked by |
+|---|---|---|
+| S3 | famcircle#208 | none |
+| S2 | famcircle#209 | none |
+| S4 | famcircle#210 | famcircle#207, famcircle#208 |
+| S5 | famcircle#211 | none |
+| S7b | general#83 | none |
+| S8 | famcircle#212 | famcircle#208, famcircle#209 |
+| S8b | famcircle#213 | famcircle#210, famcircle#212 |
+| S6, S7c, S7a1, S7a2, S7a3, S7, S9, S9f, S10 | not yet filed | D3 (Agla, through Buddy 180979); Dasi refused the S6 draft before D3 (draft 4023ddfb) |
+
 ## Contracts
 
 | Value | Shape | Owner | Readers |
