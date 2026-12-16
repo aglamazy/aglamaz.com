@@ -11,7 +11,7 @@ Dasi 180932 (via Mobile 180941), FamCircle 180951. Code facts: aglamazy/aglamaz.
 
 - D1 decided (Buddy 181071, confirmed 181086): S2, the shared-code refactor, stays on branch `mobile` until Agla calls the POC a success; nothing of it ships to aglamaz.com before then. S3 ships through dev after famcircle#207.
 - D2 answered (Agla 180963): revocation is an ordinary dev ticket outside the spine, famcircle#207 "Refresh tokens revocable" (approved, Dasi passed). S4 is blocked by famcircle#207; there is no S3r.
-- D3 Expo account email: there is no fleet mailbox (Beth 180954). General recommends a plus-address of Agla's own Gmail, so Beth's reader can carry the verification mail with no hand of his. **S6 is not filed until he answers.** Asked through Buddy.
+- D3 Expo account email: there is no fleet mailbox (Beth 180954). General recommends a plus-address of Agla's own Gmail, so Beth's reader can carry the verification mail with no hand of his. **S6 is not filed until he answers;** its row then quotes the address location (never the address) and his message id. The S6 chain (S7c, S7a1 to S7a3, S7, S9, S9f, S10) is filed after S6. Asked through Buddy.
 - Login is Google (Agla 180963: "Aglamaz.com uses Google login"). The app signs in with native Google sign-in; email/password is not the POC's path.
 
 ## Tail
@@ -80,7 +80,7 @@ Each task: owner · needs · delivers · proof (readable on demand). Rows on `mo
 - Named risk (Bob 180983): a captcha after submitting, or Expo refusing a plus-address, can only be seen by submitting. At the run, Bob stops on anything other than the mailed code, quotes it on the row, and it becomes a run-all item.
 - Named risk (Bob 181001; Expo's docs don't say): robot users may need an Expo organization. If the console offers no robot on the personal account, S6 creates an organization owned by the same account and makes the robot there with the narrowest role. A personal access token is not the fallback.
 - Delivers: an Expo account with 2FA on, and a robot-user access token with the narrowest role (not a personal token), handed to Zach for custody (never printed, never in argv). The 2FA TOTP seed and the recovery codes also go into Zach's custody, never printed, so the account and the keystore EAS holds for it survive any session.
-- Proof: the account name and "2FA on" on the row; Zach's custody listing (name, mode, length) of the token, the TOTP seed and the recovery codes in S7c.
+- Proof: the account name, "2FA on" and the robot user's role on the row, plus the id of the hand-off message to Zach (S6's own acts). The custody listing is S7c's proof.
 
 ### S7a1. Ant, Octopus dev: the allowlist entry in source (Ant 180955 offered it on a row; Zach has no Octopus clone, 180980)
 - Needs: S7c (Ant 180991: the custody file must exist first); Shuki's review of the entry, as an edge (a Shuki review row that S7a1's merge waits on). The entry shape is read from the dev file at the time of the commit.
