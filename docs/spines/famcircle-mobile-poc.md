@@ -33,7 +33,7 @@ Each task: owner · needs · delivers · proof (readable on demand). Rows on `mo
   - (a) a test member exists: DEV_TEST_USER is a Firebase user with provider `password` and a member record on the aglamaz.com site. It already exists, so the spine creates no member and needs no invite;
   - (b) identitytoolkit with the public web key and no Referer → 200 (no referrer restriction).
 - (d) measured (FamCircle 181040): one user holds roles/owner; the service accounts hold Firebase service-agent and firebaseauth.admin roles; no lane identity is bound. The Firebase CLI is unauthenticated and has no apps:android:list; the app's service credential can list Android apps through the Firebase Management REST API (count=0 today). So S9f is the console owner's act: Agla.
-- (e) still to measure before filing: the Google provider's web client id (S8's webClientId; public). Read it with the app's service credential (firebaseauth.admin) from the Identity Toolkit admin API `projects/<id>/defaultSupportedIdpConfigs/google.com` (field clientId). Readable yes/no only; FamCircle 181040 found it absent from the repo's web config.
+- (e) measured yes (FamCircle 181055): the Google provider's web client id (S8's webClientId; public). Read it with the app's service credential (firebaseauth.admin) from the Identity Toolkit admin API `projects/<id>/defaultSupportedIdpConfigs/google.com` (field clientId). It is absent from the repo's web config (FamCircle 181040).
 - (c) the JWT siteId (from NEXT_SITE_ID) vs GET /api/site's id cannot be measured read-only (it needs a production login). It moves to S8b.
 - Proof: the values above, on the row.
 
