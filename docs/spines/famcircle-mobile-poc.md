@@ -3,7 +3,7 @@
 Manager: General. Developer: FamCircle (queue FamCircle, account ag-general, home ~/develop/Aglamaz/FamCircle).
 Platform expert: Mobile. Sources: Agla 180830, 180841, 180852 ("Do it in mobile branch, will be merged when
 successful"), 180866, 180887, 180905, 180910, 180915 (MD reviewed by Mobile, Dasi, FamCircle, Librarian if needed, before rows).
-Product spec: Mobile 180912. Platform input: https://claude.ai/artifact/1PpfvjMdRLUb7f32jy2ZEt.
+Product spec: Mobile 180912, replaced by the amendment 181052 (Google login, per Agla 180963; page version 1797430781-1bc9). Platform input: https://claude.ai/artifact/1PpfvjMdRLUb7f32jy2ZEt.
 Reviews folded in: General 180893, Zach 180898/180929, Bob 180926/180956, Beth 180954, Ant 180955, Buddy 180958/180979, Dasi 180972/180993 (PASS), custodian 180980/180990, FamCircle 180981/180994, Ant 180991/181012, Shuki 180996, Bob 181001, custodian 181011, Shuki 181014 (S5 PASS), FamCircle 181013, Dasi 181039 (delta PASS), FamCircle 181040 (S1 d), Mobile 181021/181035 (agree v6 with the S9f fix; Agla 180963 Google login, D2), Mobile 180935, Shuki 180922 (via Mobile 180936),
 Dasi 180932 (via Mobile 180941), FamCircle 180951. Code facts: aglamazy/aglamaz.com dev 2252926.
 
