@@ -56,13 +56,24 @@ Each task: owner · needs before start · delivers · proof (readable on demand)
 - Delivers: FamCircle can run eas-cli only from the pinned devDependency (`npm exec --no` never downloads).
 - Proof: the rule line in the FamCircle lane's settings file (read with `grep -c "npm exec --no -- eas"`).
 
-### S6. Bob: fleet Expo account and token minted
-- Needs: a fleet mailbox Beth reads.
+### S6. Bob@ub02: fleet Expo account and token minted
+- Needs: the fleet mailbox Beth reads, as Beth names it (dry run, asked 12-16). Bob@ub02 measures whether expo.dev signup demands a human step (captcha or phone). Until it is measured, assume yes: a run-all item that Buddy prepares and Agla's press does.
 - Delivers: an Expo account; an access token minted in the Expo console and handed to Zach for custody (never printed). A human-only signup step becomes a run-all item that Buddy prepares; it is then an Agla act, counted below.
 - Proof: the account name on the row; Zach's custody peek (len/last-4) in S7.
 
+### S7a. Root writer: add the allowlist entry (dry run: Zach 180929)
+- Needs: nothing. `/etc/fleet-secret/allowlist.json` is root:root 644, so Zach cannot write it.
+- Owner: Ant, or an agla-run item Zach stages, which Buddy runs in run-all. Named in the dry run.
+- Delivers: the `general-expo-token` entry exactly as in S7.
+- Proof: `python3 -c "import json;print([e['id'] for e in json.load(open('/etc/fleet-secret/allowlist.json'))['entries'] if e['id']=='general-expo-token'])"` (or that file's shape) shows the id.
+
+### S7b. General: the token directory
+- Needs: nothing.
+- Delivers: `/mnt/work/ag-general/mobile/`, owned by ag-general, mode 700, with a README giving owner General, this spine and an expiry at the POC's end.
+- Proof: `stat -c '%U %a' /mnt/work/ag-general/mobile` → `ag-general 700`.
+
 ### S7. Zach: EXPO_TOKEN into custody and placed for ag-general
-- Needs: S6. Outside wait: the custodian#381 chain (`oct keys install` on ub02); see Outside waits.
+- Needs: S6, S7a, S7b. Outside wait: the custodian#381 chain (`oct keys install` on ub02); see Outside waits.
 - Delivers: allowlist entry `general-expo-token` (lane general, account ag-general, path `/mnt/work/ag-general/mobile/.env.expo`, key EXPO_TOKEN, form env, rotate console), installed.
 - Proof: `oct keys peek general` lists expo-token as placed (len/last-4 only).
 
@@ -95,7 +106,7 @@ Each task: owner · needs before start · delivers · proof (readable on demand)
 2. S5: type the eas allow rule in the FamCircle lane's /permissions.
 3. S4: the dev→main merge in the normal batch.
 4. S10: install the APK (allow "install unknown apps" once) and log in.
-5. Only if needed: an Expo signup step that demands a human (S6, as a run-all item); a password reset (S1).
+5. Only if needed: S7a as a run-all item (if Ant cannot write it); an Expo signup step that demands a human (S6, as a run-all item); a password reset (S1).
 
 ## Outside waits
 
