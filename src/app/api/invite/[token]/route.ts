@@ -99,19 +99,19 @@ export async function POST(request: Request, { params }: { params: Promise<{ tok
       email: decoded.email || body?.email || '',
     };
 
-    const respondWithClaims = (status: number, payload: any, claims = pendingClaims) => {
+    const respondWithClaims = async (status: number, payload: any, claims = pendingClaims) => {
       const access = signAccessToken(claims, 10);
-      const refresh = signRefreshToken(claims, 30);
+      const refresh = await signRefreshToken(claims, 30);
       const response = NextResponse.json(payload, { status });
       setAuthCookies(response, access, refresh);
       return response;
     };
 
     if (invite.status === 'revoked') {
-      return respondWithClaims(410, { error: 'Invite revoked', code: 'invite/revoked' });
+      return await respondWithClaims(410, { error: 'Invite revoked', code: 'invite/revoked' });
     }
     if (invite.status === 'expired') {
-      return respondWithClaims(410, { error: 'Invite expired', code: 'invite/expired' });
+      return await respondWithClaims(410, { error: 'Invite expired', code: 'invite/expired' });
     }
 
     const member = await familyRepository.acceptInvite(token, {
@@ -144,7 +144,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ tok
       console.error('[invite][POST] failed to notify admin about new member', notifyError);
     }
 
-    return respondWithClaims(200, { member, status: 'member' }, memberClaims as any);
+    return await respondWithClaims(200, { member, status: 'member' }, memberClaims as any);
   } catch (error) {
     if (error instanceof InviteError) {
       const status = statusByCode[error.code] ?? 400;

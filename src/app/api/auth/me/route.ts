@@ -2,11 +2,12 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { verifyAccessToken } from '@/auth/service';
 import { ACCESS_TOKEN } from '@/auth/cookies';
+import { bearerToken } from '@/utils/serverAuth';
 
 export const dynamic = 'force-dynamic';
 
 export async function GET(req: NextRequest) {
-  const token = req.cookies.get(ACCESS_TOKEN)?.value;
+  const token = req.cookies.get(ACCESS_TOKEN)?.value ?? bearerToken(req.headers.get('authorization'));
   if (!token) return NextResponse.json({ error: 'Unauthorized (me, nt)' }, { status: 401 });
 
   const payload = verifyAccessToken(token);

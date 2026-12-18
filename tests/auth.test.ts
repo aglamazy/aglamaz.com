@@ -4,9 +4,11 @@ import {
   signRefreshToken,
   rotateRefreshToken,
   signAccessToken,
+  setRefreshStoreForTests,
 } from '../src/auth/service';
 import { setAuthCookies, clearAuthCookies, REFRESH_TOKEN } from '../src/auth/cookies';
 import { NextResponse } from 'next/server.js';
+import { MemoryRefreshStore } from './helpers/memoryRefreshStore';
 
 // Generate temporary RSA keys for JWT signing
 const { privateKey, publicKey } = generateKeyPairSync('rsa', { modulusLength: 2048 });
@@ -21,12 +23,16 @@ const claims = {
   lastName: 'User',
 };
 
+setRefreshStoreForTests(new MemoryRefreshStore());
+
 async function testRefreshRotation() {
-  const token = signRefreshToken(claims);
+  const token = await signRefreshToken(claims);
   const access = signAccessToken(claims);
-  const newRefresh = rotateRefreshToken(claims);
+  const rotated = await rotateRefreshToken(token);
+  assert.equal(rotated.use, 'fresh');
+  assert.ok(rotated.token);
   const res = NextResponse.json({ ok: true });
-  setAuthCookies(res, access, newRefresh);
+  setAuthCookies(res, access, rotated.token);
   const cookie = res.cookies.get(REFRESH_TOKEN);
   assert.ok(cookie);
   assert.equal(cookie?.path, '/api/auth/refresh');

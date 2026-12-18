@@ -1,5 +1,8 @@
 import { NextResponse } from 'next/server';
-import { getUserFromToken, __setMockCookies as __setMockCookiesUtil } from '@/utils/serverAuth';
+import {
+  getUserFromToken,
+  __setMockCookies as __setMockCookiesUtil,
+} from '@/utils/serverAuth';
 import { RouteHandler, GuardContext } from '../app/api/types';
 import { cookies } from 'next/headers';
 

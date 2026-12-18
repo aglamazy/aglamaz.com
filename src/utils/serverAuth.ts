@@ -1,4 +1,4 @@
-import { cookies } from 'next/headers';
+import { cookies, headers } from 'next/headers';
 import { verifyAccessToken } from '@/auth/service';
 import { ACCESS_TOKEN, RT_SESSION } from '@/auth/cookies';
 import { MemberRepository } from '@/repositories/MemberRepository';
@@ -7,6 +7,7 @@ import type { TokenClaims } from '@/auth/tokens';
 import { verifyReadToken } from '@/services/ReadTokenService';
 
 let getCookies = cookies;
+let getHeaders = headers;
 let memberRepository: MemberRepository | null = null;
 
 /**
@@ -14,6 +15,17 @@ let memberRepository: MemberRepository | null = null;
  */
 export function __setMockCookies(fn: typeof cookies) {
   getCookies = fn;
+}
+
+/** Test seam for Bearer authentication outside a Next request context. */
+export function __setMockHeaders(fn: typeof headers) {
+  getHeaders = fn;
+}
+
+export function bearerToken(value: string | null): string | null {
+  if (!value) return null;
+  const match = /^Bearer\s+(.+)$/i.exec(value);
+  return match?.[1] ?? null;
 }
 
 export function __setMockMemberRepository(repo: MemberRepository | null) {
@@ -28,7 +40,9 @@ export function __setMockMemberRepository(repo: MemberRepository | null) {
 export async function getUserFromToken(): Promise<TokenClaims | null> {
   try {
     const cookieStore = await getCookies();
-    const token = cookieStore.get(ACCESS_TOKEN)?.value;
+    // Browser cookies remain authoritative when both forms are present.
+    const token = cookieStore.get(ACCESS_TOKEN)?.value
+      ?? bearerToken((await getHeaders()).get('authorization'));
 
     if (!token) return null;
 

@@ -76,6 +76,8 @@ export const useUserStore = create<UserState>((set, get) => ({
     }
   },
   logout: async () => {
+    // famcircle#207: revoke the refresh token first; its cookie is only sent under /api/auth/refresh.
+    await apiFetch<void>(ApiRoute.AUTH_REFRESH_LOGOUT, { method: 'POST' });
     await apiFetch<void>(ApiRoute.AUTH_LOGOUT, { method: 'POST' });
     set({ user: null });
     const memberStore = useMemberStore.getState();

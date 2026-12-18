@@ -8,7 +8,7 @@
  * rotated secret was actually live.
  *
  * Test list (spec's numbering):
- *   1. CRON_SECRET live      - each of the 5 cron routes, current secret -> 200 not 401
+ *   1. CRON_SECRET live      - each of the cron routes in CRON_PROBES, current secret -> 200 not 401
  *   1b. Cron registration    - Vercel's OWN scheduler state (not a manual probe) has
  *                              every entry from vercel.json actually registered - added
  *                              2026-08-18 per the control-proof-principle ("a control
