@@ -6,7 +6,7 @@ export interface SiteStore {
   siteInfo: ISite | null;
   siteCache: Record<string, ISite>; // Cache by locale
   setSiteInfo: (info: ISite | null) => void;
-  hydrateFromWindow: () => void;
+  hydrateFromDom: () => void;
   getSiteForLocale: (locale: string) => ISite | null;
   cacheSiteForLocale: (locale: string, site: ISite) => void;
 }
@@ -30,7 +30,7 @@ export const useSiteStore = create<SiteStore>((set, get) => ({
   siteInfo: readBootstrapSiteInfo(), // Hydrate immediately on store creation
   siteCache: {},
   setSiteInfo: (info) => set({ siteInfo: info }),
-  hydrateFromWindow: () => {
+  hydrateFromDom: () => {
     const info = readBootstrapSiteInfo();
     set((state) => (state.siteInfo === info ? state : { siteInfo: info }));
   },

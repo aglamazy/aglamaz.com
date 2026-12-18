@@ -24,7 +24,7 @@ interface UserState {
   setLoading: (loading: boolean) => void;
   checkAuth: () => Promise<void>;
   logout: () => Promise<void>;
-  hydrateFromWindow: () => void;
+  hydrateFromDom: () => void;
 }
 
 export const useUserStore = create<UserState>((set, get) => ({
@@ -46,7 +46,7 @@ export const useUserStore = create<UserState>((set, get) => ({
     memberStore.fetchMember(userId, siteId);
   },
   setLoading: (loading) => set({ loading }),
-  hydrateFromWindow: () => {
+  hydrateFromDom: () => {
     const hydrated = readBootstrapUser();
     if (hydrated) {
       set({ user: hydrated, loading: false });

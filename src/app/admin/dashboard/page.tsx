@@ -35,7 +35,7 @@ export default function AdminDashboard() {
   const missingAdminEmail = hydrated && !siteInfo?.ownerUid;
 
   useEffect(() => {
-    useSiteStore.getState().hydrateFromWindow();
+    useSiteStore.getState().hydrateFromDom();
     setHydrated(true);
   }, []);
 

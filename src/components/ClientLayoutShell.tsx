@@ -27,13 +27,13 @@ interface ClientLayoutShellProps {
 }
 
 export default function ClientLayoutShell({ children }: ClientLayoutShellProps) {
-  const { user, loading, logout, checkAuth, hydrateFromWindow: hydrateUser } = useUserStore();
+  const { user, loading, logout, checkAuth, hydrateFromDom: hydrateUser } = useUserStore();
   const siteInfo = useSiteStore((state) => state.siteInfo);
-  const hydrateSiteInfo = useSiteStore((state) => state.hydrateFromWindow);
+  const hydrateSiteInfo = useSiteStore((state) => state.hydrateFromDom);
   const member = useMemberStore((state) => state.member);
-  const hydrateMemberInfo = useMemberStore((state) => state.hydrateFromWindow);
+  const hydrateMemberInfo = useMemberStore((state) => state.hydrateFromDom);
   const isReadOnly = useReadOnlyStore((state) => state.isReadOnly);
-  const hydrateReadOnly = useReadOnlyStore((state) => state.hydrateFromWindow);
+  const hydrateReadOnly = useReadOnlyStore((state) => state.hydrateFromDom);
   const router = useRouter();
   const { t, i18n } = useTranslation();
   const { isOpen: isLoginOpen, close: closeLogin, open: openLogin } = useLoginModalStore();

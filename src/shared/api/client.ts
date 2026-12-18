@@ -1,0 +1,69 @@
+import { ApiRoute, apiRoutePaths, getApiPath } from '@/shared/routes';
+
+export interface ApiClientOptions {
+  baseUrl: string;
+  getAccessToken: () => string | null | Promise<string | null>;
+  refresh: () => Promise<boolean>;
+  getSiteId: () => string | null | Promise<string | null>;
+  onAuthFailure: () => void | Promise<void>;
+}
+
+export interface ApiRequestOptions extends Omit<RequestInit, 'body'> {
+  body?: unknown;
+  pathParams?: Record<string, string | undefined>;
+  queryParams?: Record<string, string | undefined>;
+}
+
+const AUTH_RE = /^\/api\/auth\/(refresh|login|logout)(?:$|\?)/;
+
+function joinUrl(baseUrl: string, path: string): string {
+  return baseUrl ? new URL(path, baseUrl).toString() : path;
+}
+
+async function responseBody<T>(response: Response): Promise<T> {
+  const contentType = response.headers.get('content-type') ?? '';
+  return contentType.includes('application/json')
+    ? response.json() as Promise<T>
+    : await response.text() as T;
+}
+
+/** Platform-neutral authenticated API client. */
+export function createApiClient(options: ApiClientOptions) {
+  async function request<T = unknown>(route: ApiRoute, requestOptions: ApiRequestOptions = {}): Promise<T> {
+    const { pathParams, queryParams, body, headers, ...init } = requestOptions;
+    const template = apiRoutePaths[route];
+    if (!template) throw new Error(`[api] Unknown route: ${route}`);
+
+    const siteId = template.includes('{siteId}') ? await options.getSiteId() : '';
+    if (template.includes('{siteId}') && !siteId) {
+      throw new Error(`[api] Cannot call ${route}: siteId is not available`);
+    }
+    const path = getApiPath(route, siteId ?? '', pathParams, queryParams);
+    const makeRequest = async (): Promise<Response> => {
+      const token = await options.getAccessToken();
+      const requestHeaders = new Headers(headers);
+      if (token) requestHeaders.set('Authorization', `Bearer ${token}`);
+      if (body !== undefined && typeof body !== 'string' && !requestHeaders.has('Content-Type')) {
+        requestHeaders.set('Content-Type', 'application/json');
+      }
+      return fetch(joinUrl(options.baseUrl, path), {
+        ...init,
+        headers: requestHeaders,
+        body: body === undefined || typeof body === 'string' ? body : JSON.stringify(body),
+      });
+    };
+
+    let response = await makeRequest();
+    if (response.status === 401 && !AUTH_RE.test(path) && await options.refresh()) {
+      response = await makeRequest();
+    }
+    if (response.status === 401) {
+      if (!AUTH_RE.test(path)) await options.onAuthFailure();
+      throw new Error('Unauthorized (api)');
+    }
+    if (!response.ok) throw new Error(`HTTP ${response.status} ${response.statusText}`);
+    return responseBody<T>(response);
+  }
+
+  return { request };
+}
