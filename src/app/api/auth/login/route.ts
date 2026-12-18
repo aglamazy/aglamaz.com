@@ -11,13 +11,13 @@ export const dynamic = 'force-dynamic';
 
 export async function POST(req: NextRequest) {
   try {
-    const { idToken } = await req.json();
+    const { idToken, client } = await req.json();
     if (!idToken) {
       return NextResponse.json({ error: 'Missing idToken' }, { status: 400 });
     }
 
     initAdmin();
-    const decoded = await adminAuth().verifyIdToken(idToken);
+    const decoded = await adminAuth().verifyIdToken(idToken, true);
     const appClaims = {
       userId: decoded.uid,
       siteId: process.env.NEXT_SITE_ID || '',
@@ -30,8 +30,9 @@ export async function POST(req: NextRequest) {
     const access = signAccessToken(appClaims);
     const refresh = await signRefreshToken(appClaims);
 
-    const res = NextResponse.json({ token: access });
-    setAuthCookies(res, access, refresh);
+    const mobile = client === 'mobile';
+    const res = NextResponse.json(mobile ? { token: access, refreshToken: refresh } : { token: access });
+    if (!mobile) setAuthCookies(res, access, refresh);
 
     // Side-effect: who+when audit trail (Agla, 2026-07-24). Must not block login.
     if (appClaims.siteId) {
@@ -41,6 +42,7 @@ export async function POST(req: NextRequest) {
           memberId: decoded.uid,
           email: appClaims.email,
           provider: (decoded as any).firebase?.sign_in_provider || 'unknown',
+          client: mobile ? 'mobile' : 'web',
         })
         .catch((e) => console.error('login audit record failed', e));
     }

@@ -62,7 +62,9 @@ export async function signRefreshToken(app: AppClaims, days = REFRESH_TOKEN_DAYS
 
 /** Verify an access token. */
 export function verifyAccessToken(token: string): TokenClaims | null {
-  return verifyJwt(token);
+  const payload = verifyJwt(token);
+  if (!payload?.sub || payload.aud !== 'FamilyNet') return null;
+  return payload;
 }
 
 /**

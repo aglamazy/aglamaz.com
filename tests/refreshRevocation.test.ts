@@ -159,6 +159,30 @@ async function main() {
       assert.equal(refresh.maxAge, 60 * 60 * 24 * 30);
     }],
 
+    ['mobile body refresh returns its pair without cookies', async () => {
+      fresh();
+      const token = await service.signRefreshToken(claims);
+      const res = await refreshRoute.POST(bodyRequest('/api/auth/refresh', token));
+      assert.equal(res.status, 200);
+      const body = await res.json();
+      assert.equal(body.ok, true);
+      assert.equal(typeof body.token, 'string');
+      assert.equal(typeof body.refreshToken, 'string');
+      assert.equal(res.cookies.getAll().length, 0);
+    }],
+
+    ['mobile body refresh distinguishes invalid, expired, and access tokens', async () => {
+      fresh();
+      const invalid = await refreshRoute.POST(bodyRequest('/api/auth/refresh', 'not-a-jwt'));
+      assert.equal((await invalid.json()).reason, 'invalid_body_token');
+      const expired = signJwt(buildRefreshClaims(claims, 30, 'expired'), { expiresInSec: -10, jti: 'expired' });
+      const expiredRes = await refreshRoute.POST(bodyRequest('/api/auth/refresh', expired));
+      assert.equal((await expiredRes.json()).reason, 'expired_body_token');
+      const access = service.signAccessToken(claims);
+      const accessRes = await refreshRoute.POST(bodyRequest('/api/auth/refresh', access));
+      assert.equal((await accessRes.json()).reason, 'wrong_type_body_token');
+    }],
+
     ['access token minted on refresh does not pass as a refresh token', async () => {
       fresh();
       const token = await service.signRefreshToken(claims);

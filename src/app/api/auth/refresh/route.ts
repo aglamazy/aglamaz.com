@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { signAccessToken, rotateRefreshToken, appClaimsOf } from '@/auth/service';
+import { signAccessToken, rotateRefreshToken, appClaimsOf, verifyAccessToken, verifyRefreshToken } from '@/auth/service';
 import { setAuthCookies, REFRESH_TOKEN } from '@/auth/cookies';
 import { refreshRateLimit } from '@/auth/refresh-store';
 
@@ -24,6 +24,16 @@ function failure(req: NextRequest, error: string, reason: 'missing_cookie' | 'ex
   return NextResponse.json({ error, reason }, { status: 401 });
 }
 
+function bodyFailure(reason: 'invalid_body_token' | 'expired_body_token' | 'wrong_type_body_token') {
+  return NextResponse.json({ error: 'Unauthorized (refresh)', reason }, { status: 401 });
+}
+
+function classifyBodyToken(token: string): 'invalid_body_token' | 'expired_body_token' | 'wrong_type_body_token' {
+  if (verifyRefreshToken(token)) return 'invalid_body_token';
+  if (verifyAccessToken(token)) return 'wrong_type_body_token';
+  return classifyRejectedToken(token) === 'expired' ? 'expired_body_token' : 'invalid_body_token';
+}
+
 export async function POST(req: NextRequest) {
   const cookieToken = req.cookies.get(REFRESH_TOKEN)?.value;
   // A non-cookie client sends {refreshToken} in the body (famcircle#207 item 10).
@@ -35,6 +45,7 @@ export async function POST(req: NextRequest) {
 
   const rotated = await rotateRefreshToken(token);
   if (!rotated.payload) {
+    if (!cookieToken) return bodyFailure(classifyBodyToken(token));
     return failure(req, 'Unauthorized (refresh)', classifyRejectedToken(token));
   }
   if (rotated.use === 'grace') {
@@ -52,8 +63,8 @@ export async function POST(req: NextRequest) {
   }
 
   const access = signAccessToken(appClaimsOf(rotated.payload));
-  const res = NextResponse.json({ ok: true });
-  setAuthCookies(res, access, rotated.token);
+  const res = NextResponse.json(cookieToken ? { ok: true } : { ok: true, token: access, refreshToken: rotated.token });
+  if (cookieToken) setAuthCookies(res, access, rotated.token);
   return res;
 }
 

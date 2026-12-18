@@ -7,6 +7,7 @@ export interface ILoginAudit {
   memberId: string;
   email: string;
   provider: string;
+  client: 'mobile' | 'web';
   createdAt: Timestamp;
 }
 
@@ -18,7 +19,7 @@ export class LoginAuditRepository {
     return getFirestore();
   }
 
-  async record(entry: { siteId: string; memberId: string; email: string; provider: string }): Promise<void> {
+  async record(entry: { siteId: string; memberId: string; email: string; provider: string; client: 'mobile' | 'web' }): Promise<void> {
     await this.getDb().collection(COLLECTION).add({
       ...entry,
       createdAt: Timestamp.now(),
