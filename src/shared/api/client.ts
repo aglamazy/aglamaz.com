@@ -46,11 +46,11 @@ export function createApiClient(options: ApiClientOptions) {
       if (body !== undefined && typeof body !== 'string' && !requestHeaders.has('Content-Type')) {
         requestHeaders.set('Content-Type', 'application/json');
       }
-      return fetch(joinUrl(options.baseUrl, path), {
-        ...init,
-        headers: requestHeaders,
-        body: body === undefined || typeof body === 'string' ? body : JSON.stringify(body),
-      });
+      const payload: string | undefined =
+        body === undefined ? undefined : typeof body === 'string' ? body : JSON.stringify(body);
+      // This client IS the authenticated fetch layer that apiFetch wraps.
+      // eslint-disable-next-line no-restricted-globals
+      return fetch(joinUrl(options.baseUrl, path), { ...init, headers: requestHeaders, body: payload });
     };
 
     let response = await makeRequest();

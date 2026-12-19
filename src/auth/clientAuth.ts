@@ -44,5 +44,6 @@ export function getTokenExpiryInfo(): {
  * Check if token should be refreshed (>80% of TTL used)
  */
 export function shouldRefreshToken(): boolean {
-  return shouldRefreshAccessToken(token);
+  const token = getAccessTokenFromCookie();
+  return token ? shouldRefreshAccessToken(token) : false;
 }
