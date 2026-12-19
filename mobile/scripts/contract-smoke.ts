@@ -1,6 +1,7 @@
 // FamCircle mobile POC S8 contract smoke (Dasi): the app's own shared code (shared/auth session
 // + createApiClient) as the test member against a running server. Login with client:"mobile",
 // refresh with the body token, then the 7 home calls with Bearer; every status must be 200.
+// It also measures S1 (c): the access JWT's siteId equals GET /api/site's id.
 // It proves the server path, not the Google screen: the test member signs in with its password
 // through the Firebase REST API.
 //
@@ -12,6 +13,7 @@ import dotenv from 'dotenv';
 import { createApiClient } from '../../src/shared/api/client';
 import { createMobileAuth, createTokenSession, type TokenPair, type TokenStore } from '../../src/shared/auth/session';
 import { apiRoutePaths, getApiPath } from '../../src/shared/routes';
+import { parseJwtPayload } from '../../src/shared/auth/token';
 import { homeCalls, siteIdFrom } from '../src/homeCalls';
 import { APP_LOCALE } from '../src/rtl';
 
@@ -52,6 +54,12 @@ async function main() {
   // 2. refresh with the body token: a new pair, and the old refresh token is used up
   const second = await auth.refresh(first.refreshToken);
   line(second.refreshToken !== first.refreshToken, `refresh with body -> 200, rotated=${second.refreshToken !== first.refreshToken}`);
+
+  // S1 (c): the access JWT's siteId equals GET /api/site's id (payload only, no token printed)
+  const jwtSiteId = parseJwtPayload(second.token)?.siteId;
+  const apiSiteId = await siteIdFrom(baseUrl, fetch)();
+  console.log(`[contract-smoke] siteId equal: ${jwtSiteId === apiSiteId ? 'yes' : 'no'} (JWT siteId len=${String(jwtSiteId ?? '').length}, /api/site id len=${apiSiteId.length})`);
+  if (jwtSiteId !== apiSiteId) failed = true;
 
   // 3. the 7 home calls with Bearer, through createApiClient
   let stored: TokenPair | null = second;
