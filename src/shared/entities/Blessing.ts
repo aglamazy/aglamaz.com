@@ -1,4 +1,4 @@
-import { LocalizableDocument } from '@/services/LocalizationService.client';
+import type { LocalizableDocument } from '@/services/LocalizationService.client';
 
 export interface Blessing extends LocalizableDocument {
   id: string;

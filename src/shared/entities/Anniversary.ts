@@ -1,4 +1,4 @@
-import { LocalizableDocument } from '@/services/LocalizationService.client';
+import type { LocalizableDocument } from '@/services/LocalizationService.client';
 import type { CalendarSystem } from '@/utils/calendarSystems';
 
 export type AnniversaryType = 'birthday' | 'death' | 'wedding' | 'other';
