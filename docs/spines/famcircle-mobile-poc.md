@@ -11,7 +11,7 @@ Dasi 180932 (via Mobile 180941), FamCircle 180951. Code facts: aglamazy/aglamaz.
 
 - D1 decided (Buddy 181071, confirmed 181086): S2, the shared-code refactor, stays on branch `mobile` until Agla calls the POC a success; nothing of it ships to aglamaz.com before then. S3 ships through dev after famcircle#207.
 - D2 answered (Agla 180963): revocation is an ordinary dev ticket outside the spine, famcircle#207 "Refresh tokens revocable" (approved, Dasi passed). S4 is blocked by famcircle#207; there is no S3r.
-- D3 Expo account email: there is no fleet mailbox (Beth 180954). General recommends a plus-address of Agla's own Gmail, so Beth's reader can carry the verification mail with no hand of his. **S6 is not filed until he answers;** its row then quotes the address location (never the address) and his message id. The S6 chain (S7c, S7a1 to S7a3, S7, S9, S9f, S10) is filed after S6. Asked through Buddy.
+- D3 answered (Agla 185838, 2026-12-18): the Expo account uses the address in that message, a plus-address of his own Gmail, so Beth's reader can carry the verification mail with no hand of his. Rows and this document quote the message id, never the address. The S6 chain is filed 2026-12-23 (table below).
 - Login is Google (Agla 180963: "Aglamaz.com uses Google login"). The app signs in with native Google sign-in; email/password is not the POC's path.
 
 ## Tail
@@ -75,25 +75,26 @@ Each task: owner · needs · delivers · proof (readable on demand). Rows on `mo
 - Proof: `grep -c "npm exec --no -- eas" /home/ag-general/develop/Aglamaz/FamCircle/.claude/settings.local.json` = 4, and no line with `update`. This is a record, not a control: the file already allows `Bash(python3:*)`. The control that keeps code off the phone without a reinstall is S8's `grep -c expo-updates mobile/package.json` = 0.
 
 ### S6. Bob@ub02: Expo account and robot token
-- Needs: D3, the account's email. Beth 180954: there is no fleet mailbox; Beth reads only Agla's personal Gmail.
-- Bob 180956 measured: signup is email-first, with GitHub/Google buttons and no captcha at load. The next step mails a code or link, so whoever reads the D3 mailbox does the mail step. With Agla's Gmail that is Beth's reader, with no hand of his.
+- Needs: nothing open. The account's email is D3, answered: read it in message 185838 and never copy it to a row, a log or a commit. Beth 180954: there is no fleet mailbox; Beth reads only Agla's personal Gmail.
+- Bob 180956 measured: signup is email-first, with GitHub/Google buttons and no captcha at load. The next step mails a code or link, so whoever reads that mailbox does the mail step: Beth's reader, asked by Bob by message at the run, with no hand of Agla's.
 - Named risk (Bob 180983): a captcha after submitting, or Expo refusing a plus-address, can only be seen by submitting. At the run, Bob stops on anything other than the mailed code, quotes it on the row, and it becomes a run-all item.
 - Named risk (Bob 181001; Expo's docs don't say): robot users may need an Expo organization. If the console offers no robot on the personal account, S6 creates an organization owned by the same account and makes the robot there with the narrowest role. A personal access token is not the fallback.
 - Delivers: an Expo account with 2FA on, and a robot-user access token with the narrowest role (not a personal token), handed to Zach for custody (never printed, never in argv). The 2FA TOTP seed and the recovery codes also go into Zach's custody, never printed, so the account and the keystore EAS holds for it survive any session.
 - Proof: the account name, "2FA on" and the robot user's role on the row, plus the id of the hand-off message to Zach (S6's own acts). The custody listing is S7c's proof.
 
 ### S7a1. Ant, Octopus dev: the allowlist entry in source (Ant 180955 offered it on a row; Zach has no Octopus clone, 180980)
-- Needs: S7c (Ant 180991: the custody file must exist first); Shuki's review of the entry, as an edge (a Shuki review row that S7a1's merge waits on). The entry shape is read from the dev file at the time of the commit.
-- Delivers: in Agents-Head/Octopus `tools/fleet-secret/allowlist.json`, the entry `general-expo-token`: host ub02, lane general, key_name expo-token, custody_path /home/yaakov/develop/Buddy/secrets/env/expo-token.env, account ag-general, path /mnt/work/ag-general/mobile/expo/.env.expo, key EXPO_TOKEN, form env, rotate {"provider":"console"}. Ant measured that the path passes path_refusal for form env and that every entry needs `host` (since 71a00b3c).
-- Proof: the Octopus dev sha, and the entry's id read from that file at that sha.
+- Needs: S7c (Ant 180991: the custody file must exist first). Shuki reads the entry text before Ant commits (Ant 180991); that is a message, not a row, because Shuki also approves the exact dev sha for the merge in S7a2 (review rows are not filed: Buddy 191915, quoted on bob#887).
+- Delivers: in Agents-Head/Octopus `tools/fleet-secret/allowlist.json`, the entry `general-expo-token`: host ub02, lane general, key_name expo-token, custody_path /home/yaakov/develop/Buddy/secrets/env/expo-token.env, account ag-general, path /mnt/work/ag-general/mobile/expo/.env.expo, key EXPO_TOKEN, form env, rotate {"provider":"console"}. The exact field set follows the file at the time of the commit. Ant measured (180991) that the path passes path_refusal for form env and that every entry needs `host`. Measured 2026-12-23 on ub02: 25 entries installed (from main af09ed3c), none for expo.
+- Proof: the Octopus dev sha, the entry's id read from that file at that sha, and tests/test_fleet_secret.py green.
 
-### S7a2. Agla: an Octopus dev→main merge that contains S7a1 (his act)
-- Needs: S7a1. If the custodian#381 chain's merge (buddy_infra#1814, at the sha Shuki passes) can still contain S7a1, it rides that merge; otherwise this is a later merge of his.
-- Proof: `git merge-base --is-ancestor <S7a1 sha> origin/main` in Octopus exits 0.
+### S7a2. Bob: `oct merge` of Octopus dev into main with S7a1, and the read-back on ub02
+- Changed 2026-12-23: this was Agla's merge plus a separate root install by Bob (S7a3). Octopus (project ant_executor) now has an active merge list: Buddy or Shuki approves the exact dev sha, Bob merges as yaakov. ub02's cicd installs the fleet-secret package from Octopus main by itself. Precedent: bob#887 (2026-12-21, main af09ed3c, installed on ub02 in the same minute). buddy_infra#1814 and #1817, the old route, are cancelled.
+- Needs: S7a1. The approval at the dev head is a precondition `oct merge` itself enforces, asked by message to Shuki, not an edge.
+- Delivers: the dev head is read and holds S7a1's commit; Shuki approves that sha; `oct merge ant_executor`; after the ub02 cicd run, the read-back. It may share a batch with other Octopus commits.
+- Proof: the new main sha, with `git merge-base --is-ancestor <S7a1 sha> <main sha>` exit 0; and /etc/fleet-secret/allowlist.json on ub02 has the sha256 of tools/fleet-secret/allowlist.json at that main sha and shows the id `general-expo-token`. If cicd did not install within its normal run: NOTED MISSING with the cicd log line, sent to Octopus; no hand install.
 
-### S7a3. Bob@ub02: root install of that Octopus main on ub02 (octopus-install, tools/fleet-secret/install.sh)
-- Needs: S7a2; it runs through buddy_infra#1817's installed route (Bob 180983). Nobody hand-edits /etc/fleet-secret/allowlist.json; only install.sh writes it.
-- Proof: reading /etc/fleet-secret/allowlist.json on ub02 shows the id `general-expo-token`.
+### S7a3. Dropped 2026-12-23: no root install by hand
+- ub02's cicd installs the allowlist from Octopus main; the read-back is part of S7a2. There is no row.
 
 ### S7b. General: the token and build directory
 - Delivers: `/mnt/work/ag-general/mobile/` with sibling subdirectories `expo/` (the token; any keystore download) and `clone/` (the build tree), all owned by ag-general, mode 700, with a README giving owner General, this spine and an expiry at the POC verdict.
@@ -105,8 +106,9 @@ Each task: owner · needs · delivers · proof (readable on demand). Rows on `mo
 - Proof: a custody listing on the row: name, mode 600 and length for each of the three files, never a value (`oct keys peek` reads only allowlisted entries, custodian 181011). EXPO_TOKEN is proved working by `eas whoami` in S9.
 
 ### S7. Zach: EXPO_TOKEN placed for ag-general
-- Needs: S7c, S7a3, S7b. Outside wait: custodian#381 (see Outside waits).
-- Proof: `oct keys peek general` lists expo-token as placed (len/last-4). The seed and the codes are not placed (custody only, S7c).
+- Needs: S7c, S7a2, S7b. The earlier outside wait custodian#381 is completed (2026-12-21); it proved the same route.
+- Delivers: `oct keys install general expo-token` as yaakov on ub02, which writes /mnt/work/ag-general/mobile/expo/.env.expo. The seed and the codes are not placed (custody only, S7c).
+- Proof: the install line (changed|unchanged and the form), and the expo-token line of `oct keys peek general`: key_present true, matches_custody true, mode 600, owner ag-general. No value, no part of one.
 
 ### S8. FamCircle, branch `mobile`: the Expo app
 - Needs: S2 on `mobile`; S3 on dev, with dev merged into `mobile` so the local server at the contract smoke carries S3; S1 (a) and (b). (c) is measured in S8b, after this task.
@@ -132,32 +134,34 @@ Each task: owner · needs · delivers · proof (readable on demand). Rows on `mo
   - `eas init --non-interactive` writes projectId into app.json (committed on `mobile`).
   - The build runs from a clean clone in /mnt/work/ag-general/mobile/clone (a sibling of expo/, so the token never sits in the tree eas uploads; Shuki 180996), after `set -a; . /mnt/work/ag-general/mobile/expo/.env.expo; set +a`.
   - No `--auto-submit`, no build:cancel/delete. If `eas credentials` downloads the keystore, it stays under /mnt/work/ag-general/mobile/expo (700), never in clone/.
-  - The Android keystore is generated and held by EAS, accepted for the POC (a key loss blocks updates). Whether `--non-interactive` creates it on the first build is measured in this task's dry run; if it can't, the interactive `eas credentials` step is named before filing.
+  - The Android keystore is generated and held by EAS, accepted for the POC (a key loss blocks updates). Read 2026-12-23 in the source of the pinned eas-cli 28.5.0 (CreateKeystore): with `--non-interactive` the first build generates the keystore itself, so no interactive step is needed. Not yet seen in a run.
+  - Starting point: branch `mobile` at e6c1d46 has eas.json with the env of profile preview only, and no .easignore, buildType, distribution or requireCommit yet.
 - Proof:
   - `npm exec --no -- eas whoami` shows the fleet account;
   - `npm exec --no -- eas build:list --platform android --limit 1 --json --non-interactive` shows FINISHED, the artifact URL and an .apk;
   - no `.env*` in what uploads: `npm exec --no -- eas build:inspect --platform android --profile preview --stage archive --output /mnt/work/ag-general/mobile/inspect` at the same commit, then `find /mnt/work/ag-general/mobile/inspect -name '.env*' | wc -l` = 0.
 
 ### S9f. Agla (the only console owner, S1 d): register the Android app in Firebase (his act; blocked by S9)
-- Needs: S9's keystore SHA-1. Primary path: `npm exec --no -- eas credentials --platform android`, which shows it. Fallback: the openssl one-liner on the APK's v1 signature (`unzip -p app.apk 'META-INF/*.RSA' | openssl pkcs7 -inform DER -print_certs | openssl x509 -noout -fingerprint -sha1`), which may find nothing because minSdk ≥ 24 builds are often v2/v3 only (Mobile 181035). The row says which path worked. If the eas path is interactive in the pinned version, that step is named before filing, like the keystore step in S9.
+- Needs: S9's keystore SHA-1. Primary path: `npm exec --no -- eas credentials --platform android`, which shows it. Fallback: the openssl one-liner on the APK's v1 signature (`unzip -p app.apk 'META-INF/*.RSA' | openssl pkcs7 -inform DER -print_certs | openssl x509 -noout -fingerprint -sha1`), which may find nothing because minSdk ≥ 24 builds are often v2/v3 only (Mobile 181035). The row says which path worked. `eas credentials` is treated as interactive: FamCircle runs it in its own terminal session, picks profile preview, copies only the SHA-1 line that it displays, and leaves without changing anything. FamCircle hands Agla the package name and the SHA-1 in one message, with the exact console page.
 - Delivers: an Android app registered in the Firebase project: package com.aglamaz.famcircle plus that SHA-1, which creates the Android OAuth client that native Google sign-in needs. The APK need not be rebuilt.
 - Proof (read by FamCircle with the app's service credential, Firebase Management REST): `projects/<id>/androidApps` lists packageName com.aglamaz.famcircle (count 1), and `androidApps/<appId>/sha` lists one SHA-1 equal to S9's. Ids and fingerprints only on the row.
 
 ### S10. Tail, Agla: install the APK and log in (blocked by S9, S9f, S4 and S8b)
 - Proof: the tail's lines, read by FamCircle and written on the row.
 
-## Rows (filed 2026-12-16, unapproved; Agla's one press on the tail approves the chain)
+## Rows (Agla's one press on the tail approves the open chain)
 
-| Task | Row | Blocked by |
-|---|---|---|
-| S3 | famcircle#208 | none |
-| S2 | famcircle#209 | none |
-| S4 | famcircle#210 | famcircle#207, famcircle#208 |
-| S5 | famcircle#211 | none |
-| S7b | general#83 | none |
-| S8 | famcircle#212 | famcircle#208, famcircle#209 |
-| S8b | famcircle#213 | famcircle#210, famcircle#212 |
-| S6, S7c, S7a1, S7a2, S7a3, S7, S9, S9f, S10 | not yet filed | D3 (Agla, through Buddy 180979); Dasi refused the S6 draft before D3 (draft 4023ddfb) |
+| Task | Row | Blocked by | State 2026-12-23 |
+|---|---|---|---|
+| S3 | famcircle#208 | none | completed |
+| S2 | famcircle#209 | none | completed (branch `mobile`) |
+| S4 | famcircle#210 | famcircle#207, famcircle#208 | completed |
+| S8 | famcircle#212 | famcircle#208, famcircle#209 | completed (2cc7990) |
+| S8b | famcircle#213 | famcircle#210, famcircle#212 | completed (siteId equal: yes) |
+| S5 | famcircle#211 | none | filed, unapproved |
+| S7b | general#83 | none | filed, unapproved |
+| S6, S7c, S7a1, S7a2, S7, S9, S9f, S10 | being filed | see each block | D3 answered (185838) |
+| S7a3 | none | | dropped, part of S7a2 |
 
 ## Contracts
 
@@ -172,26 +176,26 @@ Each task: owner · needs · delivers · proof (readable on demand). Rows on `mo
 
 ## Agla's acts (counted)
 
-1. D3 (asked through Buddy). D1 is decided by Buddy (181071) and D2 by Agla (famcircle#207).
+1. Done: D3 (185838), D2 (famcircle#207); D1 was decided by Buddy (181071).
 2. Approve the spine (by its tail).
 3. S5: type the four eas allow rules in the FamCircle lane's /permissions.
-4. S4: the dev→main merge in the normal batch.
+4. Done: S4, the dev→main merge (famcircle#210).
 5. S10: install the APK (allow "install unknown apps" once) and log in.
 6. S9f: register the Android app in the Firebase console (package plus SHA-1; he is the only owner, S1 d).
-7. S7a2: an Octopus dev→main merge containing the entry (possibly the same merge as buddy_infra#1814).
+7. No longer his: S7a2, the Octopus merge, goes through the merge list (Shuki approves, Bob merges).
 8. Only if needed: an Expo signup step as a run-all item.
 
 ## Outside waits
 
-- famcircle#207 (approved, Agla 180963): refresh-token revocation on dev; S4 is blocked by it.
+- famcircle#207: completed; S4 (famcircle#210) carried it and S3 to production on 2026-12-18.
 
-- custodian#381 (approved, running): `oct keys install` on ub02. Its chain still has two tasks Agla has not approved: ant_executor#3740 and buddy_infra#1814, both on his list through Buddy. S7 is filed blocked on custodian#381 only once both are approved. Until then the spine runs up to S7 and holds there with a named state.
+- custodian#381: completed 2026-12-21. buddy_infra#1814 and #1817 are cancelled; S7a2 carries its own merge. Nothing outside the spine is waited on any more.
 
 ## What the host must have (deploy-requires)
 
-- `setting EXPO_TOKEN in /mnt/work/ag-general/mobile/expo/.env.expo (ub02, ag-general)`. Check: `oct keys peek general` lists expo-token as placed.
+- `setting EXPO_TOKEN in /mnt/work/ag-general/mobile/expo/.env.expo (ub02, ag-general)`. Check: `oct keys peek general` shows expo-token present and matching custody.
 - `grant Bash(npm exec --no -- eas {whoami,init,credentials,build}:*) in the FamCircle lane settings (ub02)`. Check: S5's grep.
-- `object allowlist entry general-expo-token in /etc/fleet-secret/allowlist.json (ub02)`. Check: S7a3's read.
+- `object allowlist entry general-expo-token in /etc/fleet-secret/allowlist.json (ub02)`. Check: S7a2's read.
 - `object /mnt/work/ag-general/mobile{,/expo,/clone} (ub02), ag-general 700`. Check: S7b's stat.
 - `object Android app com.aglamaz.famcircle + EAS keystore SHA-1 in the Firebase project named by NEXT_PUBLIC_FIREBASE_PROJECT_ID (FamCircle .env.local); this creates the Android OAuth client`. Check: S9f's Management REST listing.
 - Nothing else on any host: no Android SDK and no emulator; the build runs in EAS cloud (Bob 180853).
