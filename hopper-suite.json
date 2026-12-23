@@ -1,0 +1,5 @@
+{
+  "command": "npm ci && npx tsx --test --test-concurrency=1 tests/auth.test.ts tests/refreshRevocation.test.ts tests/signupPolicy.test.ts tests/agentActor.test.ts tests/memberRepositoryActor.test.ts tests/emailService.test.ts tests/emailSinglePath.test.ts tests/imageLikesOnScreen.test.ts tests/debugAuthReport.test.ts",
+  "timeout_minutes": 3,
+  "guarded": ["package.json", "package-lock.json"]
+}
