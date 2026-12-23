@@ -77,11 +77,13 @@ Each task: owner · needs · delivers · proof (readable on demand). Rows on `mo
 ### S6. Zach: Expo account and robot token, straight into custody
 - Changed 2026-12-23: Zach, not Bob, because making a credential is Zach's act (who-does; Agla 190701; Dasi on draft 4023ddfb). The former S7c, the custody capture, is part of this task: a token is shown once, so it goes into custody as it is made.
 - Needs: nothing open. The account's email is D3, answered: read it in message 185838 and never copy it to a row, a log or a commit. Beth 180954: there is no fleet mailbox; Beth reads only Agla's personal Gmail.
-- Bob 180956 measured: signup is email-first, with GitHub/Google buttons and no captcha at load. The next step mails a code or link, so whoever reads that mailbox does the mail step: Beth's reader, asked by Zach by message at the run, with no hand of Agla's.
-- Named risk (Bob 180983): a captcha after submitting, or Expo refusing a plus-address, can only be seen by submitting. On anything other than the mailed code, Zach stops, quotes it on the row and consults General, the spine's manager.
+- Bob 180956 measured: signup is email-first, with GitHub/Google buttons and no captcha at load. The next step mails a code or link.
+- The mail step is Agla's hand (Zach 199473: Beth's safety check refused to pass on a verification link from a mail on 2026-12-23). Zach has everything else ready and the page waiting, then asks Agla live, at a time that suits Agla, for that one single-use code; about one minute.
+- How no secret reaches a session transcript (Zach 199473): Zach writes a Playwright script for ub02. It makes the password itself, fills the pages, writes password, 2FA seed, recovery codes and token straight into custody files, and prints only yes or no per step, never page text. Shuki reads it and must pass it before its first run on Expo's pages. It has not been tried there.
+- Named risk (Bob 180983): a captcha after submitting, a changed page, or Expo refusing a plus-address can only be seen by submitting. The script then stops and says which step. Zach quotes it on the row and consults General, the spine's manager; a person does that step in a browser, and the script goes on from there. No attempt to get around a captcha.
 - Named risk (Bob 181001; Expo's docs don't say): robot users may need an Expo organization. If the console offers no robot on the personal account, S6 creates an organization owned by the same account and makes the robot there with the narrowest role that can create a project and build. A personal access token is not the fallback.
 - Delivers: an Expo account with 2FA on, and a robot-user access token with the narrowest role (not a personal token), captured with rotate_secret.py capture-to-file into custody at /home/yaakov/develop/Buddy/secrets/env/expo-token.env (EXPO_TOKEN); never printed, never in argv. The account's password, the 2FA TOTP seed and the recovery codes are custody-only: mode 600, no allowlist entry, never placed on a box (custodian 180990), so the account and the keystore EAS holds for it survive any session.
-- Proof: on the row, the account name, "2FA on" and the robot user's role; and a custody listing with name, mode 600 and length for each custody file (token, password, seed, codes), never a value. EXPO_TOKEN is proved working by `eas whoami` in S9.
+- Proof: on the row, Shuki's PASS on the script with its sha256; the account name, "2FA on" and the robot user's role; and a custody listing with name, mode 600 and length for each custody file (token, password, seed, codes), never a value. EXPO_TOKEN is proved working by `eas whoami` in S9.
 
 ### S7a1. Ant, Octopus dev: the allowlist entry in source (Ant 180955 offered it on a row; Zach has no Octopus clone, 180980)
 - Needs: S6 (Ant 180991: the custody file must exist first). Shuki reads the entry text before Ant commits (Ant 180991); that is a message, not a row, because Shuki also approves the exact dev sha for the merge in S7a2 (review rows are not filed: Buddy 191915, quoted on bob#887).
@@ -189,7 +191,7 @@ Each task: owner · needs · delivers · proof (readable on demand). Rows on `mo
 5. S10: install the APK (allow "install unknown apps" once) and log in.
 6. S9f: register the Android app in the Firebase console (package plus SHA-1; he is the only owner, S1 d).
 7. No longer his: S7a2, the Octopus merge, goes through the merge list (Shuki approves, Bob merges).
-8. Only if needed: a hand at the Expo signup, if S6 stops on something only a person can pass.
+8. S6: read one signup code from his mail to Zach, live, about one minute; and a captcha, if one appears.
 
 ## Outside waits
 
