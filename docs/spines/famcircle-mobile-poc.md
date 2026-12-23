@@ -11,7 +11,7 @@ Dasi 180932 (via Mobile 180941), FamCircle 180951. Code facts: aglamazy/aglamaz.
 
 - D1 decided (Buddy 181071, confirmed 181086): S2, the shared-code refactor, stays on branch `mobile` until Agla calls the POC a success; nothing of it ships to aglamaz.com before then. S3 ships through dev after famcircle#207.
 - D2 answered (Agla 180963): revocation is an ordinary dev ticket outside the spine, famcircle#207 "Refresh tokens revocable" (approved, Dasi passed). S4 is blocked by famcircle#207; there is no S3r.
-- D3 answered (Agla 185838, 2026-12-18): the Expo account uses the address in that message, a plus-address of his own Gmail, so Beth's reader can carry the verification mail with no hand of his. Rows and this document quote the message id, never the address. The S6 chain is filed 2026-12-23 (table below).
+- D3 answered (Agla 185838, 2026-12-18): the Expo account uses the address in that message, a plus-address of his own Gmail, so Beth's reader can carry the verification mail with no hand of his. Rows and this document quote the message id, never the address. The S6 chain was filed on 2026-12-23 (table below).
 - Login is Google (Agla 180963: "Aglamaz.com uses Google login"). The app signs in with native Google sign-in; email/password is not the POC's path.
 
 ## Tail
@@ -159,7 +159,13 @@ Each task: owner · needs · delivers · proof (readable on demand). Rows on `mo
 | S8b | famcircle#213 | famcircle#210, famcircle#212 | completed (siteId equal: yes) |
 | S5 | famcircle#211 | none | filed, unapproved |
 | S7b | general#83 | none | filed, unapproved |
-| S6, S7a1, S7a2, S7, S9, S9f, S10 | being filed | see each block | D3 answered (185838) |
+| S6 | custodian#428 | none | filed, unapproved |
+| S7a1 | ant_executor#3867 | custodian#428 | filed, unapproved |
+| S7a2 | bob#907 | ant_executor#3867 | filed, unapproved |
+| S7 | custodian#429 | custodian#428, bob#907, general#83 | filed, unapproved |
+| S9 | famcircle#215 | famcircle#211, custodian#429 | filed, unapproved |
+| S9f | famcircle#216 | famcircle#215 | filed, unapproved |
+| S10 (tail) | famcircle#217 | famcircle#215, famcircle#216 | filed, unapproved |
 | S7a3 | none | | dropped, part of S7a2 |
 | S7c | none | | dropped, part of S6 |
 
