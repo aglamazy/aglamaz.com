@@ -74,16 +74,17 @@ Each task: owner · needs · delivers · proof (readable on demand). Rows on `mo
 - Settings file: /home/ag-general/develop/Aglamaz/FamCircle/.claude/settings.local.json (project, not the user file). Shuki PASS 181014.
 - Proof: `grep -c "npm exec --no -- eas" /home/ag-general/develop/Aglamaz/FamCircle/.claude/settings.local.json` = 4, and no line with `update`. This is a record, not a control: the file already allows `Bash(python3:*)`. The control that keeps code off the phone without a reinstall is S8's `grep -c expo-updates mobile/package.json` = 0.
 
-### S6. Bob@ub02: Expo account and robot token
+### S6. Zach: Expo account and robot token, straight into custody
+- Changed 2026-12-23: Zach, not Bob, because making a credential is Zach's act (who-does; Agla 190701; Dasi on draft 4023ddfb). The former S7c, the custody capture, is part of this task: a token is shown once, so it goes into custody as it is made.
 - Needs: nothing open. The account's email is D3, answered: read it in message 185838 and never copy it to a row, a log or a commit. Beth 180954: there is no fleet mailbox; Beth reads only Agla's personal Gmail.
-- Bob 180956 measured: signup is email-first, with GitHub/Google buttons and no captcha at load. The next step mails a code or link, so whoever reads that mailbox does the mail step: Beth's reader, asked by Bob by message at the run, with no hand of Agla's.
-- Named risk (Bob 180983): a captcha after submitting, or Expo refusing a plus-address, can only be seen by submitting. At the run, Bob stops on anything other than the mailed code, quotes it on the row, and it becomes a run-all item.
-- Named risk (Bob 181001; Expo's docs don't say): robot users may need an Expo organization. If the console offers no robot on the personal account, S6 creates an organization owned by the same account and makes the robot there with the narrowest role. A personal access token is not the fallback.
-- Delivers: an Expo account with 2FA on, and a robot-user access token with the narrowest role (not a personal token), handed to Zach for custody (never printed, never in argv). The 2FA TOTP seed and the recovery codes also go into Zach's custody, never printed, so the account and the keystore EAS holds for it survive any session.
-- Proof: the account name, "2FA on" and the robot user's role on the row, plus the id of the hand-off message to Zach (S6's own acts). The custody listing is S7c's proof.
+- Bob 180956 measured: signup is email-first, with GitHub/Google buttons and no captcha at load. The next step mails a code or link, so whoever reads that mailbox does the mail step: Beth's reader, asked by Zach by message at the run, with no hand of Agla's.
+- Named risk (Bob 180983): a captcha after submitting, or Expo refusing a plus-address, can only be seen by submitting. On anything other than the mailed code, Zach stops, quotes it on the row and consults General, the spine's manager.
+- Named risk (Bob 181001; Expo's docs don't say): robot users may need an Expo organization. If the console offers no robot on the personal account, S6 creates an organization owned by the same account and makes the robot there with the narrowest role that can create a project and build. A personal access token is not the fallback.
+- Delivers: an Expo account with 2FA on, and a robot-user access token with the narrowest role (not a personal token), captured with rotate_secret.py capture-to-file into custody at /home/yaakov/develop/Buddy/secrets/env/expo-token.env (EXPO_TOKEN); never printed, never in argv. The account's password, the 2FA TOTP seed and the recovery codes are custody-only: mode 600, no allowlist entry, never placed on a box (custodian 180990), so the account and the keystore EAS holds for it survive any session.
+- Proof: on the row, the account name, "2FA on" and the robot user's role; and a custody listing with name, mode 600 and length for each custody file (token, password, seed, codes), never a value. EXPO_TOKEN is proved working by `eas whoami` in S9.
 
 ### S7a1. Ant, Octopus dev: the allowlist entry in source (Ant 180955 offered it on a row; Zach has no Octopus clone, 180980)
-- Needs: S7c (Ant 180991: the custody file must exist first). Shuki reads the entry text before Ant commits (Ant 180991); that is a message, not a row, because Shuki also approves the exact dev sha for the merge in S7a2 (review rows are not filed: Buddy 191915, quoted on bob#887).
+- Needs: S6 (Ant 180991: the custody file must exist first). Shuki reads the entry text before Ant commits (Ant 180991); that is a message, not a row, because Shuki also approves the exact dev sha for the merge in S7a2 (review rows are not filed: Buddy 191915, quoted on bob#887).
 - Delivers: in Agents-Head/Octopus `tools/fleet-secret/allowlist.json`, the entry `general-expo-token`: host ub02, lane general, key_name expo-token, custody_path /home/yaakov/develop/Buddy/secrets/env/expo-token.env, account ag-general, path /mnt/work/ag-general/mobile/expo/.env.expo, key EXPO_TOKEN, form env, rotate {"provider":"console"}. The exact field set follows the file at the time of the commit. Ant measured (180991) that the path passes path_refusal for form env and that every entry needs `host`. Measured 2026-12-23 on ub02: 25 entries installed (from main af09ed3c), none for expo.
 - Proof: the Octopus dev sha, the entry's id read from that file at that sha, and tests/test_fleet_secret.py green.
 
@@ -100,14 +101,12 @@ Each task: owner · needs · delivers · proof (readable on demand). Rows on `mo
 - Delivers: `/mnt/work/ag-general/mobile/` with sibling subdirectories `expo/` (the token; any keystore download) and `clone/` (the build tree), all owned by ag-general, mode 700, with a README giving owner General, this spine and an expiry at the POC verdict.
 - Proof: `stat -c '%U %a' /mnt/work/ag-general/mobile /mnt/work/ag-general/mobile/expo /mnt/work/ag-general/mobile/clone` → `ag-general 700` on each.
 
-### S7c. Zach: custody capture (needs S6)
-- Delivers: the robot token in custody at /home/yaakov/develop/Buddy/secrets/env/expo-token.env (EXPO_TOKEN). The 2FA TOTP seed and the recovery codes are custody-only: mode 600, no allowlist entry, never placed on a box (custodian 180990). Captured with rotate_secret.py capture-to-file.
-- Needs: S6 (a person mints the token in the console and reads out the seed and codes into the capture).
-- Proof: a custody listing on the row: name, mode 600 and length for each of the three files, never a value (`oct keys peek` reads only allowlisted entries, custodian 181011). EXPO_TOKEN is proved working by `eas whoami` in S9.
+### S7c. Dropped 2026-12-23: the custody capture is part of S6
+- There is no row.
 
 ### S7. Zach: EXPO_TOKEN placed for ag-general
-- Needs: S7c, S7a2, S7b. The earlier outside wait custodian#381 is completed (2026-12-21); it proved the same route.
-- Delivers: `oct keys install general expo-token` as yaakov on ub02, which writes /mnt/work/ag-general/mobile/expo/.env.expo. The seed and the codes are not placed (custody only, S7c).
+- Needs: S6, S7a2, S7b. The earlier outside wait custodian#381 is completed (2026-12-21); it proved the same route.
+- Delivers: `oct keys install general expo-token` as yaakov on ub02, which writes /mnt/work/ag-general/mobile/expo/.env.expo. The seed and the codes are not placed (custody only, S6).
 - Proof: the install line (changed|unchanged and the form), and the expo-token line of `oct keys peek general`: key_present true, matches_custody true, mode 600, owner ag-general. No value, no part of one.
 
 ### S8. FamCircle, branch `mobile`: the Expo app
@@ -160,8 +159,9 @@ Each task: owner · needs · delivers · proof (readable on demand). Rows on `mo
 | S8b | famcircle#213 | famcircle#210, famcircle#212 | completed (siteId equal: yes) |
 | S5 | famcircle#211 | none | filed, unapproved |
 | S7b | general#83 | none | filed, unapproved |
-| S6, S7c, S7a1, S7a2, S7, S9, S9f, S10 | being filed | see each block | D3 answered (185838) |
+| S6, S7a1, S7a2, S7, S9, S9f, S10 | being filed | see each block | D3 answered (185838) |
 | S7a3 | none | | dropped, part of S7a2 |
+| S7c | none | | dropped, part of S6 |
 
 ## Contracts
 
@@ -172,7 +172,7 @@ Each task: owner · needs · delivers · proof (readable on demand). Rows on `mo
 | API base and family | https://aglamaz.com; family = GET /api/site (by host), equal to the JWT siteId (S1 c) | FamCircle | app |
 | Shared imports | `@/shared/*` → `src/shared/*` | FamCircle (S2) | web, app |
 | Android package | `com.aglamaz.famcircle` | FamCircle (S8) | EAS, the phone |
-| EXPO_TOKEN | `/mnt/work/ag-general/mobile/expo/.env.expo`, one line `EXPO_TOKEN=…`, ag-general, mode 600, sourced by the build script; a robot token | Bob mints (S6), Zach places (S7) | S9 |
+| EXPO_TOKEN | `/mnt/work/ag-general/mobile/expo/.env.expo`, one line `EXPO_TOKEN=…`, ag-general, mode 600, sourced by the build script; a robot token | Zach mints (S6) and places (S7) | S9 |
 
 ## Agla's acts (counted)
 
@@ -183,7 +183,7 @@ Each task: owner · needs · delivers · proof (readable on demand). Rows on `mo
 5. S10: install the APK (allow "install unknown apps" once) and log in.
 6. S9f: register the Android app in the Firebase console (package plus SHA-1; he is the only owner, S1 d).
 7. No longer his: S7a2, the Octopus merge, goes through the merge list (Shuki approves, Bob merges).
-8. Only if needed: an Expo signup step as a run-all item.
+8. Only if needed: a hand at the Expo signup, if S6 stops on something only a person can pass.
 
 ## Outside waits
 
