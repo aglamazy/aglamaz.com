@@ -1,9 +1,14 @@
 {
   "cli": {
-    "version": "28.5.0"
+    "version": "28.5.0",
+    "requireCommit": true
   },
   "build": {
     "preview": {
+      "distribution": "internal",
+      "android": {
+        "buildType": "apk"
+      },
       "env": {
         "EXPO_PUBLIC_API_BASE_URL": "https://aglamaz.com",
         "EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID": "1027710852956-cnk204o23cucta1q64484h2cm4g6jjpc.apps.googleusercontent.com",

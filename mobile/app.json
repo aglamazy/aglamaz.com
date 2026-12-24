@@ -18,6 +18,12 @@
     "experiments": {
       "tsconfigPaths": true,
       "typedRoutes": false
-    }
+    },
+    "extra": {
+      "eas": {
+        "projectId": "c5f9adf2-bedc-4c67-a07e-7548331667be"
+      }
+    },
+    "owner": "famcircle"
   }
 }
