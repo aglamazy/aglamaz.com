@@ -3,6 +3,7 @@ import { withAdminGuard } from '@/lib/withAdminGuard';
 import { GuardContext } from '@/app/api/types';
 import { adminAuth, initAdmin } from '@/firebase/admin';
 import { MemberRepository } from '@/repositories/MemberRepository';
+import { hardDeleteMember } from '../hardDeleteMember';
 
 export const dynamic = 'force-dynamic';
 
@@ -28,34 +29,31 @@ async function deleteHandler(
   }
 
   try {
-    initAdmin();
-    const auth = adminAuth();
     const memberRepo = new MemberRepository();
+    const result = await hardDeleteMember({
+      memberRepo,
+      siteId: member.siteId,
+      userId,
+      deleteAuthUser: async (uid) => {
+        initAdmin();
+        const auth = adminAuth();
+        try {
+          await auth.deleteUser(uid);
+        } catch (authError: any) {
+          if (authError.code !== 'auth/user-not-found') throw authError;
+        }
+      },
+    });
 
-    // Delete Firebase auth user
-    try {
-      await auth.deleteUser(userId);
-    } catch (authError: any) {
-      if (authError.code !== 'auth/user-not-found') {
-        throw authError;
-      }
-      // Continue if user already deleted from auth
-    }
-
-    // Delete member document using repository
-    const targetMember = await memberRepo.getByUid(member.siteId, userId);
-    const deletedDocs: string[] = [];
-
-    if (targetMember) {
-      await memberRepo.delete(targetMember.id);
-      deletedDocs.push(`member/${targetMember.id}`);
+    if (result.kind === 'not_found') {
+      return NextResponse.json({ error: 'Member not found' }, { status: 404 });
     }
 
     return NextResponse.json({
       success: true,
       deleted: {
-        firebaseAuth: true,
-        documents: deletedDocs,
+        firebaseAuth: result.firebaseAuth,
+        documents: [`member/${result.memberId}`],
       },
       message: 'User hard deleted successfully',
     });

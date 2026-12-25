@@ -125,6 +125,16 @@ export class MemberRepository {
     }
   }
 
+  async getAllByUid(uid: string, opts?: MemberQueryOptions): Promise<LocalizedMemberRecord[]> {
+    try {
+      const snap = await this.membersCollection().where('uid', '==', uid).get();
+      return snap.docs.map((doc) => this.hydrateMember(doc, opts?.locale));
+    } catch (error) {
+      console.error('[member][repo] failed to load members by uid', error);
+      throw new Error('Failed to load members');
+    }
+  }
+
   async getByEmail(siteId: string, email: string, opts?: MemberQueryOptions): Promise<LocalizedMemberRecord | null> {
     try {
       const snap = await this.membersCollection()
