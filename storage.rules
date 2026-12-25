@@ -6,7 +6,7 @@ service firebase.storage {
 
     // Allow authenticated users to read/write their own anniversary images
     match /anniversaries/{userId}/{allPaths=**} {
-      allow read: if request.auth != null;
+      allow read: if request.auth != null && request.auth.uid == userId;
       allow write: if request.auth != null && request.auth.uid == userId;
     }
 
@@ -24,13 +24,13 @@ service firebase.storage {
 
     // Allow authenticated users to read/write member photos (gallery photos, etc)
     match /members/{memberId}/{userId}/{allPaths=**} {
-      allow read: if request.auth != null;
+      allow read: if request.auth != null && request.auth.uid == userId;
       allow write: if request.auth != null && request.auth.uid == userId;
     }
 
     // Allow authenticated users to read/write their own gallery photos
     match /gallery/{userId}/{allPaths=**} {
-      allow read: if request.auth != null;
+      allow read: if request.auth != null && request.auth.uid == userId;
       allow write: if request.auth != null && request.auth.uid == userId;
     }
 
