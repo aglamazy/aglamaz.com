@@ -1,8 +1,8 @@
 # Spine: FamCircle app, home after login (calendar, photos, blog)
 
-v2, 2026-12-25, dry run; Mobile's answer (211022) and Compass's (211002) are in. Manager: General. Builder: FamCircle. Platform expert: Mobile (reads the rows before Dasi). Product: Compass.
+v3, 2026-12-25, dry run; the answers of Mobile (211022, 211062) and Compass (211002, 211034) are in. Manager: General. Builder: FamCircle. Platform expert: Mobile (reads the rows before Dasi). Product: Compass.
 Sources: Agla 210766 and 210954 (shape and drawing approved), 208762 and 209091 (shared code, only a thin UI layer apart), 207932 (page by page).
-Spec and drawing: Buddy repo, dev e1ab18dc, `agents/compass/specs/famcircle-mobile.md` (v0.8, sections 5 to 7) and `famcircle-family-home.html`.
+Spec and drawing: Buddy repo, dev 85b4b5c1, `agents/compass/specs/famcircle-mobile.md` (v0.9, sections 5 to 7) and `famcircle-family-home.html`.
 Code read at dev 82e4829. Nothing here was run.
 
 ## Tail
@@ -44,10 +44,10 @@ Website unhurt, on every row that touches `src/shared`: `npm test`, `npx tsc --n
   - feed: one entry per item with author, date, event name, description, its pictures and videos; paging by `before` without a lost or double entry when two entries carry the same date;
   - likes: `LikeRequestTracker` and the like types move here and the website imports them from here; which of the two like calls belongs to a picture; the like shown at once and taken back when the call fails;
   - calendar: month grid (week starts on Sunday, as on the website), days with an event, the month's list sorted by day, events and occurrences of one day without a double;
-  - blog: title, author name, date, first line as plain text; a post in Markdown and a post in HTML both become the same plain data (headings, bold, italic, underline, lists, links, pictures), everything else dropped, links only http, https and mailto. It builds on the cleaning of famcircle#224;
+  - blog: title, author name, date, first line as plain text; one way for both kinds, as on the website: Markdown becomes HTML with `marked` 15.0.12 (the website's version, also added to mobile/package.json, because Metro finds packages only there), then the cleaning of famcircle#224, extended, gives plain data: headings, paragraphs, line breaks, bold, italic, underline, lists, quotes, links, pictures. An unknown tag goes but its text stays; only script, style and iframe go with their content. Links http, https and mailto; pictures https only; relative addresses are resolved against the site's address;
   - face after login from the member status; order of the three screens per direction;
-  - new texts in the four label files: "not a member" title and line. Hebrew is Compass's approved text; the other three are marked for Compass to read.
-- Proof: the sha; unit tests in the root `npm test` for each point above, among them the two faults of today's home; the website unhurt; `grep -rlE "from ['\"]next/|\bwindow\.|\bdocument\.|react-dom" src/shared` finds no file.
+  - new texts in the four label files: "not a member" title and line, from the table in the spec's section 5.1 (`{{name}}` is the site's name from /api/site). Hebrew is approved; the Turkish and the Arabic were checked by no native reader: that stands on the row;
+- Proof: the sha; unit tests in the root `npm test` for each point above, among them the two faults of today's home, and a post with a quote and a table that loses no word; the website unhurt; `grep -rlE "from ['\"]next/|\bwindow\.|\bdocument\.|react-dom" src/shared` finds no file.
 
 ### H2. FamCircle: the frame with three sliding screens
 - Needs: H1. famcircle#224 done (top bar, logo, bottom menu of the front page).
@@ -68,12 +68,12 @@ Website unhurt, on every row that touches `src/shared`: `npm test`, `npx tsc --n
 
 ### H5. FamCircle: blog list and open post
 - Needs: H2, and Agla's yes on the drawing of the open post (O1).
-- Delivers: list with title, author, date, first line; a press opens the post: title, author, date, the text with its pictures in native elements, no web view and no script; back returns to the same place; loading, empty, error.
-- Proof: preview pictures of each state and of one Markdown and one HTML post; test that a script tag and a javascript: link in either form are dropped; test that a post without an author record shows no empty name and no email.
+- Delivers: list with title, author, date, first line; a press opens the post as a route of its own in the app's Stack: title, author, date, the text with its pictures in native elements, no web view and no script; the text's direction follows the language of the post, not of the app; a picture that fails shows a quiet tile; back returns to the same place; loading, empty, error.
+- Proof: preview pictures of each state and of one Markdown and one HTML post, and of an English post in the Hebrew app; test that a script tag and a javascript: link in either form are dropped; test that a post without an author record shows no empty name and no email.
 
 ### H6. FamCircle: without a connection
 - Needs: H3, H4, H5.
-- Delivers: each screen shows what was seen last, with its date and a retry; hearts off; at most 30 photo entries in small size and 50 MB; sign-out deletes everything kept, also when the sign-out call itself fails; another member who logs in on the same phone sees nothing of the one before. Kept are the picture files themselves, not their addresses, in the app's private folder through expo-file-system. The picture library keeps nothing on disk: `cachePolicy` memory everywhere, no React Native Image for family pictures, expo-video's `useCaching` off; sign-out also calls `clearMemoryCache` and `clearDiskCache`. `allowBackup` false in app.json (not set today, Expo's default is true); the secure-store plugin's backup rules stay.
+- Delivers: each screen shows what was seen last, with its date and a retry; hearts off; at most 30 photo entries in small size and 50 MB; sign-out deletes everything kept, also when the sign-out call itself fails; another member who logs in on the same phone sees nothing of the one before. Of the blog the text is kept, the pictures inside posts are not. Kept are the picture files themselves, not their addresses, in the app's private folder through expo-file-system. The picture library keeps nothing on disk: `cachePolicy` memory everywhere, no React Native Image for family pictures, expo-video's `useCaching` off; sign-out also calls `clearMemoryCache` and `clearDiskCache`. `allowBackup` false in app.json (not set today, Expo's default is true); the secure-store plugin's backup rules stay.
 - Proof: tests: the 31st entry pushes out the oldest; over 50 MB the oldest go; after sign-out the folder holds 0 files and both cache calls were made; the cache settings above are read by a test; `allowBackup` is false in the built manifest (read from H8's APK too).
 
 ### H7. FamCircle: the app's own calls as a test member
@@ -88,7 +88,7 @@ Website unhurt, on every row that touches `src/shared`: `npm test`, `npx tsc --n
 
 ### H9. Tail. FamCircle: Agla's phone
 - Needs: H8.
-- One short message in FamCircle's thread, once: install over the old app; then, in Hebrew: slide both ways, a group of pictures in full screen (slide past the last one: nothing else moves), a video, a heart, the back gesture from the edge, flight mode once. These are the points the browser preview cannot prove, the Hebrew direction of the pager first among them.
+- One short message in FamCircle's thread, once: install over the old app; then, in Hebrew: slide both ways, a group of pictures in full screen (slide past the last one: nothing else moves), a video, a heart, one blog post written in Markdown (the phone's own JavaScript engine is not in the preview), the back gesture from the edge, flight mode once. These are the points the browser preview cannot prove, the Hebrew direction of the pager first among them.
 - Then the row is released with a --wip naming the wait; General carries it.
 - Proof: the tail above. A wish for a change is a new row through Compass.
 
@@ -122,9 +122,10 @@ Nothing new: the build tools and the token are those of famcircle#215.
 
 ## Open points
 
-- O1 (Compass 211002): draws the open post now; it goes to Agla with the question "list or full posts".
+- O1: drawn (Compass 211034, spec v0.9 section 6.3); waits for Agla's answer: list, or all posts in full. H5 only.
 - O2, O3 CLOSED (Mobile 211022): expo-video and expo-image as above; the direction is proved only on the phone (H9).
 - O4 (FamCircle): is any file of H1 touched by work now under way on another branch?
+- Compass has no access to this repo (211034); it checks the texts from a message.
 
 ## Dry run
 
@@ -133,5 +134,5 @@ Each owner answers in one line per row: "I have all I need" or "missing: X", wit
 | Owner | Rows | Answer |
 |---|---|---|
 | FamCircle | H1 to H9 | |
-| Mobile | H2, H3, H6, H8 as expert | 211022: H8 has all it needs; H2, H3, H6 have all they need with the changes of v2; reads v2 before Dasi |
-| Compass | texts of H1, O1 | 211002: agrees; open post and three translations to come |
+| Mobile | H2, H3, H6, H8 as expert | 211062: H2, H3, H6, H8 have all they need; H5 too with the changes of v3; reads the final rows before Dasi |
+| Compass | texts of H1, O1 | 211034: all but H5 have what they need; H5 waits for O1 |
