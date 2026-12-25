@@ -1,6 +1,6 @@
 # Spine: FamCircle app, home after login (calendar, photos, blog)
 
-v1, 2026-12-25, dry run. Manager: General. Builder: FamCircle. Platform expert: Mobile (reads the rows before Dasi). Product: Compass.
+v2, 2026-12-25, dry run; Mobile's answer (211022) and Compass's (211002) are in. Manager: General. Builder: FamCircle. Platform expert: Mobile (reads the rows before Dasi). Product: Compass.
 Sources: Agla 210766 and 210954 (shape and drawing approved), 208762 and 209091 (shared code, only a thin UI layer apart), 207932 (page by page).
 Spec and drawing: Buddy repo, dev e1ab18dc, `agents/compass/specs/famcircle-mobile.md` (v0.8, sections 5 to 7) and `famcircle-family-home.html`.
 Code read at dev 82e4829. Nothing here was run.
@@ -15,7 +15,7 @@ On Agla's Android phone, in Hebrew, the app opens after login on photos, slides 
 ## In and out
 
 - In: the three screens as drawn, the bottom menu, the letter menu, the two screens for a login that is not a member, last content without a connection.
-- Out, each comes with its own drawing: adding a photo, editing (three dots), calendar search, year arrows, Today, event details.
+- Out, each comes with its own drawing: adding a photo, editing (three dots), calendar search, year arrows, Today, event details. Likes and sharing of a blog post are out too: the server has only an anonymous counter for them.
 - No dead button: "add a photo" and the three dots are on the drawing but do nothing yet, so this version does not show them. Agla is told this in the one ask.
 - No change on the server and no production release: every call exists. The website keeps its look and behaviour.
 
@@ -24,11 +24,11 @@ On Agla's Android phone, in Hebrew, the app opens after login on photos, slides 
 | Need | Call | Note |
 |---|---|---|
 | Member, waiting, not asked | `SITE_MEMBER_INFO` | answers status member, pending, not_applied |
-| Photo feed | `SITE_PICTURES` | items, event names, authors by user id; `before` (a date) pages at a steady cost, `offset` gets slower with depth |
+| Photo feed | `SITE_PICTURES` | items, event names, authors by user id; `before` (a date) pages at a steady cost, `offset` gets slower with depth; the addresses of the resized pictures end after 1 hour (`FirebaseStorageService.ts:61`); a video comes as an address only, no picture, no length |
 | Likes shown | `SITE_PICTURES_LIKES` | one request for the pictures on screen, answers per picture index |
 | Give or take a like | `SITE_PHOTO_IMAGE_LIKES`, `SITE_ANNIVERSARY_EVENT_IMAGE_LIKES` | gallery and event pictures have different calls |
 | Calendar month | `SITE_ANNIVERSARIES`, `SITE_CALENDAR_OCCURRENCES` | month counts from 0; the server already resolves the Jewish date for the month |
-| Blog list | `SITE_BLOG` | the title is in `localized`, not in `post`; only the author's id comes |
+| Blog list and post | `SITE_BLOG` | the title is in `localized`, not in `post`; only the author's id comes; every post comes with its whole text, in Markdown (`contentFormat` md, the default for new posts) or HTML, pictures inside |
 | Author's name of a post | `SITE_MEMBERS_PUBLIC` | open to members; carries emails too, which the app neither shows nor stores |
 
 The current home reads the title from the wrong field and shows events without a date. H1 cures both, each with a test that fails on today's code.
@@ -44,36 +44,37 @@ Website unhurt, on every row that touches `src/shared`: `npm test`, `npx tsc --n
   - feed: one entry per item with author, date, event name, description, its pictures and videos; paging by `before` without a lost or double entry when two entries carry the same date;
   - likes: `LikeRequestTracker` and the like types move here and the website imports them from here; which of the two like calls belongs to a picture; the like shown at once and taken back when the call fails;
   - calendar: month grid (week starts on Sunday, as on the website), days with an event, the month's list sorted by day, events and occurrences of one day without a double;
-  - blog: title, author name, date, first line as plain text (tags and entities removed);
+  - blog: title, author name, date, first line as plain text; a post in Markdown and a post in HTML both become the same plain data (headings, bold, italic, underline, lists, links, pictures), everything else dropped, links only http, https and mailto. It builds on the cleaning of famcircle#224;
   - face after login from the member status; order of the three screens per direction;
   - new texts in the four label files: "not a member" title and line. Hebrew is Compass's approved text; the other three are marked for Compass to read.
 - Proof: the sha; unit tests in the root `npm test` for each point above, among them the two faults of today's home; the website unhurt; `grep -rlE "from ['\"]next/|\bwindow\.|\bdocument\.|react-dom" src/shared` finds no file.
 
 ### H2. FamCircle: the frame with three sliding screens
 - Needs: H1. famcircle#224 done (top bar, logo, bottom menu of the front page).
-- Delivers: react-native-pager-view in the version `npx expo install --check` names (Mobile: 9.0.7); opens on photos; a press in the menu and a slide do the same; Hebrew and Arabic with the calendar on the right, English and Turkish mirrored; each screen keeps its place; top bar with tree, site name and the member's letter; the letter opens language and sign-out; sign-out goes to the front page; Android back: closes a full-screen picture, from calendar or blog to photos, from photos out of the app; the two screens for a login that is not a member, with contact and sign-out, no menu and no family call.
+- Delivers: react-native-pager-view, `layoutDirection` from the shared direction rule and `offscreenPageLimit` 2 (all three screens stay alive), in the version `npx expo install --check` names (Mobile: 9.0.7); opens on photos; a press in the menu and a slide do the same; Hebrew and Arabic with the calendar on the right, English and Turkish mirrored; each screen keeps its place; top bar with tree, site name and the member's letter; the letter opens language and sign-out; sign-out goes to the front page; Android back: from calendar or blog to photos, from photos out of the app; the two screens for a login that is not a member, with contact and sign-out, no menu and no family call.
+- The pager has no web version (Mobile 211022): for the preview our own small `.web` stand-in, which proves our order rule and not the library.
 - For the browser preview: a data set of made-up answers for the seven calls above, only in files the web build picks, with a marker string. The preview proxy stays as famcircle#223 made it.
-- Proof: preview pictures at 360 and 412 px of each of the three screens and both non-member screens, Hebrew and English, paths on the row; mobile tests: the start screen, the order per direction, back in each case, and that a pending or not-applied status makes no photo, calendar or blog call; `export:android` exits 0 with count 0 of the marker, and the web output has 1 or more.
+- Proof: preview pictures at 360 and 412 px of each of the three screens and both non-member screens, Hebrew and English, paths on the row; mobile tests: the start screen, the order per direction, the two pager values above, back in each case, and that a pending or not-applied status makes no photo, calendar or blog call; `export:android` exits 0 with count 0 of the marker, and the web output has 1 or more.
 
 ### H3. FamCircle: photos
 - Needs: H2.
-- Delivers: the feed as drawn; one picture with heart and names, several as a grid of up to three with "+N" and small like counts; full screen with sliding between the pictures, each with heart and names; a video shows its picture and length and plays in full screen (the player library is named on the row; Mobile agrees to it first); more loads while scrolling; loading, empty, error.
-- Proof: preview pictures of each state; tests: likes are asked only for pictures on screen and once each; a failed like goes back; the last page stops the loading; memory: the list draws only what is near the screen (200 made-up entries, count of mounted entries on the row).
+- Delivers: the feed as drawn; one picture with heart and names, several as a grid of up to three with "+N" and small like counts; full screen as a route of its own in the app's Stack, never inside the pager (there a slide past the last picture moves the screen behind), with sliding between the pictures, each with heart and names, closed by back; expo-image ~58.0.19 for all pictures, sizes 400x400 in the grid, 800x800 in the feed, 1200x1200 in full screen; a picture that fails to load asks for its page of the feed again, once (the 1-hour addresses); video with expo-video ~58.0.14: picture and length are made on the phone (`generateThumbnailsAsync`) only for a video on screen, one at a time, until then or on failure a dark tile with a play sign; made-up data brings its own; more loads while scrolling; loading, empty, error.
+- Proof: preview pictures of each state; how much data one video picture costs, as a number; tests: back closes full screen; an expired address is asked again once and not twice; likes are asked only for pictures on screen and once each; a failed like goes back; the last page stops the loading; memory: the list draws only what is near the screen (200 made-up entries, count of mounted entries on the row).
 
 ### H4. FamCircle: calendar
 - Needs: H2.
 - Delivers: the month grid with dots, arrows for the month, the month's list with date, weekday and title; loading, empty, error. An event cannot be pressed yet and does not look as if it could.
 - Proof: preview pictures of a month with events, an empty one and December to January; a test that no sideways slide on the grid changes the month.
 
-### H5. FamCircle: blog list
-- Needs: H2. Open point O1 answered.
-- Delivers: list with title, author, date, first line; press as O1 says; loading, empty, error.
-- Proof: preview pictures of each state; test that a post without an author record shows no empty name and no email.
+### H5. FamCircle: blog list and open post
+- Needs: H2, and Agla's yes on the drawing of the open post (O1).
+- Delivers: list with title, author, date, first line; a press opens the post: title, author, date, the text with its pictures in native elements, no web view and no script; back returns to the same place; loading, empty, error.
+- Proof: preview pictures of each state and of one Markdown and one HTML post; test that a script tag and a javascript: link in either form are dropped; test that a post without an author record shows no empty name and no email.
 
 ### H6. FamCircle: without a connection
 - Needs: H3, H4, H5.
-- Delivers: each screen shows what was seen last, with its date and a retry; hearts off; at most 30 photo entries in small size and 50 MB; sign-out deletes everything kept, also when the sign-out call itself fails; another member who logs in on the same phone sees nothing of the one before. Kept in the app's private folder, excluded from Android's backup.
-- Proof: tests: the 31st entry pushes out the oldest; over 50 MB the oldest go; after sign-out the folder holds 0 files; `allowBackup` is false in the built manifest (read from H8's APK too).
+- Delivers: each screen shows what was seen last, with its date and a retry; hearts off; at most 30 photo entries in small size and 50 MB; sign-out deletes everything kept, also when the sign-out call itself fails; another member who logs in on the same phone sees nothing of the one before. Kept are the picture files themselves, not their addresses, in the app's private folder through expo-file-system. The picture library keeps nothing on disk: `cachePolicy` memory everywhere, no React Native Image for family pictures, expo-video's `useCaching` off; sign-out also calls `clearMemoryCache` and `clearDiskCache`. `allowBackup` false in app.json (not set today, Expo's default is true); the secure-store plugin's backup rules stay.
+- Proof: tests: the 31st entry pushes out the oldest; over 50 MB the oldest go; after sign-out the folder holds 0 files and both cache calls were made; the cache settings above are read by a test; `allowBackup` is false in the built manifest (read from H8's APK too).
 
 ### H7. FamCircle: the app's own calls as a test member
 - Needs: H1. famcircle#228 done (two made-up test members on the sample site famcircle.org).
@@ -82,12 +83,12 @@ Website unhurt, on every row that touches `src/shared`: `npm test`, `npx tsc --n
 
 ### H8. FamCircle: the APK
 - Needs: H6, H7, famcircle#227 done (page 1 seen by Agla, so that one APK is judged at a time).
-- Delivers: as famcircle#226: clean clone of dev, profile preview, version 0.3.0, versionCode above the last one. A native library was added, so it is a new build and no update of the old one.
+- Delivers: as famcircle#226: clean clone of dev, profile preview, version 0.3.0, versionCode above the last one (from app.json: eas.json names no `appVersionSource`). Native libraries were added, so it is a new build and no update of the old one.
 - Proof: FINISHED, sha on dev, link with its end date; signing SHA-1 as on famcircle#215; 0 files named .env* in the inspect folder; marker count 0; `allowBackup` false.
 
 ### H9. Tail. FamCircle: Agla's phone
 - Needs: H8.
-- One short message in FamCircle's thread, once: install over the old app; then, in Hebrew: slide both ways, a group of pictures in full screen, a heart, the back gesture from the edge, flight mode once. These are the points the browser preview cannot prove.
+- One short message in FamCircle's thread, once: install over the old app; then, in Hebrew: slide both ways, a group of pictures in full screen (slide past the last one: nothing else moves), a video, a heart, the back gesture from the edge, flight mode once. These are the points the browser preview cannot prove, the Hebrew direction of the pager first among them.
 - Then the row is released with a --wip naming the wait; General carries it.
 - Proof: the tail above. A wish for a change is a new row through Compass.
 
@@ -121,9 +122,8 @@ Nothing new: the build tools and the token are those of famcircle#215.
 
 ## Open points
 
-- O1 (Compass): what does a press on a post do in this version? The open post is not drawn. General's pick: Compass draws it now and it becomes part of H5; a list whose posts cannot be read is no use to a member.
-- O2 (Mobile): the video player library, and whether the picture cache needs a library of its own (`expo-file-system` is already there).
-- O3 (Mobile): can the Hebrew direction of pager-view be seen in the browser preview, or only on the phone? If only on the phone, H9 says so.
+- O1 (Compass 211002): draws the open post now; it goes to Agla with the question "list or full posts".
+- O2, O3 CLOSED (Mobile 211022): expo-video and expo-image as above; the direction is proved only on the phone (H9).
 - O4 (FamCircle): is any file of H1 touched by work now under way on another branch?
 
 ## Dry run
@@ -133,5 +133,5 @@ Each owner answers in one line per row: "I have all I need" or "missing: X", wit
 | Owner | Rows | Answer |
 |---|---|---|
 | FamCircle | H1 to H9 | |
-| Mobile | H2, H3, H6, H8 as expert | |
-| Compass | texts of H1, O1 | |
+| Mobile | H2, H3, H6, H8 as expert | 211022: H8 has all it needs; H2, H3, H6 have all they need with the changes of v2; reads v2 before Dasi |
+| Compass | texts of H1, O1 | 211002: agrees; open post and three translations to come |
