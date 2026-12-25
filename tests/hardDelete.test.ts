@@ -80,11 +80,17 @@ function confirmsRemovedMemberInfoRouteHasNoCallers() {
   assert.deepEqual(callers, [], `obsolete member-info route still named by: ${callers.join(', ')}`);
 }
 
+function confirmsUnauthenticatedSignupRouteStaysAbsent() {
+  const route = path.resolve(__dirname, '../src/app/api/site/[siteId]/pending-members/request-signup/route.ts');
+  assert.equal(fs.existsSync(route), false, 'unauthenticated sign-up route must stay absent');
+}
+
 async function run() {
   await rejectsAnotherSiteBeforeAnyDelete();
   await preservesLoginWithAnotherMembership();
   await deletesLoginWithOnlyOneMembership();
   confirmsRemovedMemberInfoRouteHasNoCallers();
+  confirmsUnauthenticatedSignupRouteStaysAbsent();
   console.log('hardDelete.test: ok');
 }
 
