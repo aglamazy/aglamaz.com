@@ -1,1 +1,1 @@
-export const SUPPORTED_LOCALES = ['en', 'he', 'tr', 'ar'] as const;
+export { SUPPORTED_LOCALES } from '@/shared/i18n/locales';

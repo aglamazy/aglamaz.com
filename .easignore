@@ -1,0 +1,26 @@
+# What eas-cli leaves out of the upload. It reads only this root file, and once
+# it exists the .gitignore files no longer count, so their entries are repeated.
+.env*
+/secrets/
+.vercel
+.firebaserc
+.next
+node_modules
+src/generated
+.idea/
+.expo/
+/mobile/dist/
+*.apk
+*.aab
+*.jks
+*.keystore
+tsconfig.tsbuildinfo
+next-env.d.ts
+/firebase-debug.log
+/.codex
+/test-results
+/playwright-report
+/run.log
+/run.*.log
+/app.log
+/app.*.log

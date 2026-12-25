@@ -71,7 +71,7 @@ export default async function RootLayout({ children }: AppLayoutProps) {
         <>
           {/* Inject server-side data for client-side hydration. Plain JSON, not an assignment
               statement: this data is read via textContent + JSON.parse (see the store
-              hydrateFromWindow()s), not by relying on the <script> executing - it never does
+              hydrateFromDom() calls), not by relying on the <script> executing - it never does
               on a client-side (soft) navigation. */}
           <script
             id="__SITE_INFO__"

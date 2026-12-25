@@ -1,0 +1,29 @@
+{
+  "expo": {
+    "name": "FamCircle",
+    "slug": "famcircle",
+    "scheme": "famcircle",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "android": {
+      "package": "com.aglamaz.famcircle"
+    },
+    "plugins": [
+      "expo-router",
+      "expo-secure-store",
+      "expo-localization",
+      "@react-native-google-signin/google-signin"
+    ],
+    "experiments": {
+      "tsconfigPaths": true,
+      "typedRoutes": false
+    },
+    "extra": {
+      "eas": {
+        "projectId": "c5f9adf2-bedc-4c67-a07e-7548331667be"
+      }
+    },
+    "owner": "famcircle"
+  }
+}
