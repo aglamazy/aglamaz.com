@@ -1,6 +1,6 @@
 # Spine: FamCircle app, home after login (calendar, photos, blog)
 
-v7, 2026-12-26, dry run complete; Agla ordered the spine (214555): Mobile reviews it, then he approves. Mobile's review of v4 (214660) is in; H3 and H6 changed after Dasi's check, agreed by Mobile (214779, 214846). Nothing runs before his yes. Manager: General. Builder: FamCircle. Platform expert: Mobile (reads the rows before Dasi). Product: Compass.
+v8, 2026-12-26, dry run complete; Agla ordered the spine (214555): Mobile reviews it, then he approves. Mobile's review of v4 (214660) is in; H3 and H6 changed after Dasi's check, agreed by Mobile (214779, 214846); H9 and the tail's first line changed after Dasi's check. Nothing runs before his yes. Manager: General. Builder: FamCircle. Platform expert: Mobile (reads the rows before Dasi). Product: Compass.
 Sources: Agla 210766, 210954 and 214555 (shape, drawing and open post approved; 214555 is the order to make this spine, not its approval), 211416 (one plus, comes with the forms), 208762 and 209091 (shared code, only a thin UI layer apart), 207932 (page by page).
 Spec and drawing: Buddy repo, dev bc251d2f, `agents/compass/specs/famcircle-mobile.md` (v0.17, sections 4 to 7, without the parts it marks as a later version) and `famcircle-family-home.html`.
 Code read at dev 82e4829; until 1982c81 only Firebase rules and this file changed. Nothing here was run.
@@ -8,7 +8,7 @@ Code read at dev 82e4829; until 1982c81 only Firebase rules and this file change
 ## Tail
 
 On Agla's Android phone, in Hebrew, the app opens after login on photos, slides to calendar and blog, and he says so in his own words. Read on demand as:
-1. a login-audit record or refresh of his memberId with `client: "mobile"`, written after H8's build time;
+1. a login-audit record for his memberId with `client: "mobile"` and provider google.com, written after H8's build time and after H9's message was sent (a refresh writes no such record);
 2. his word in the message record, id quoted on the tail row;
 3. true before as well: https://aglamaz.com/he answers 200.
 
@@ -91,7 +91,9 @@ Website unhurt, on every row that touches `src/shared`: `npm test`, `npx tsc --n
 
 ### H9. Tail. FamCircle: Agla's phone
 - Needs: H8.
-- One short message in FamCircle's thread, once: install over the old app; then, in Hebrew: slide both ways, a group of pictures in full screen (slide past the last one: nothing else moves), a video, a heart, one blog post written in Markdown (the phone's own JavaScript engine is not in the preview), the back gesture from the edge, flight mode once. These are the points the browser preview cannot prove, the Hebrew direction of the pager first among them.
+- One short message in FamCircle's thread, once, with the APK link and its end date. Install over the old app, do not uninstall. Then press your letter at the top, sign out, and log in again with Google: the app opens on photos. Then, in Hebrew: slide both ways; a group of pictures in full screen (slide past the last one: nothing else moves); a video; a heart; one blog post written in Markdown (the phone's own JavaScript engine is not in the preview); the back gesture from the edge; last, after all three screens were open once, flight mode: each screen shows its last content with the date. These are the points the browser preview cannot prove, the Hebrew direction of the pager first among them.
+- Before sending, the message names an entry with several pictures, one with a video and a Markdown post on aglamaz.com, if a lane can know them without a member's login; otherwise it describes them in words, and a kind that does not exist there is left out and named on the row.
+- His word per point stands on the row, or "he did not say". What the drawing promised and does not work on the phone is a defect: it reopens the row that promised it, and the tail does not close on it.
 - Then the row is released with a --wip naming the wait; General carries it.
 - Proof: the tail above. A wish for a change is a new row through Compass.
 
