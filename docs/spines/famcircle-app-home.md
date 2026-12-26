@@ -1,9 +1,9 @@
 # Spine: FamCircle app, home after login (calendar, photos, blog)
 
-v3, 2026-12-25, dry run; the answers of Mobile (211022, 211062) and Compass (211002, 211034) are in. Manager: General. Builder: FamCircle. Platform expert: Mobile (reads the rows before Dasi). Product: Compass.
-Sources: Agla 210766 and 210954 (shape and drawing approved), 208762 and 209091 (shared code, only a thin UI layer apart), 207932 (page by page).
-Spec and drawing: Buddy repo, dev 85b4b5c1, `agents/compass/specs/famcircle-mobile.md` (v0.9, sections 5 to 7) and `famcircle-family-home.html`.
-Code read at dev 82e4829. Nothing here was run.
+v4, 2026-12-26, dry run complete; Agla ordered the spine (214555): Mobile reviews it, then he approves. Nothing runs before his yes. Manager: General. Builder: FamCircle. Platform expert: Mobile (reads the rows before Dasi). Product: Compass.
+Sources: Agla 210766, 210954 and 214555 (shape, drawing and open post approved; 214555 is the order to make this spine, not its approval), 211416 (one plus, comes with the forms), 208762 and 209091 (shared code, only a thin UI layer apart), 207932 (page by page).
+Spec and drawing: Buddy repo, dev bc251d2f, `agents/compass/specs/famcircle-mobile.md` (v0.17, sections 4 to 7, without the parts it marks as a later version) and `famcircle-family-home.html`.
+Code read at dev 82e4829; until 1982c81 only Firebase rules and this file changed. Nothing here was run.
 
 ## Tail
 
@@ -16,7 +16,8 @@ On Agla's Android phone, in Hebrew, the app opens after login on photos, slides 
 
 - In: the three screens as drawn, the bottom menu, the letter menu, the two screens for a login that is not a member, last content without a connection.
 - Out, each comes with its own drawing: adding a photo, editing (three dots), calendar search, year arrows, Today, event details. Likes and sharing of a blog post are out too: the server has only an anonymous counter for them.
-- No dead button: "add a photo" and the three dots are on the drawing but do nothing yet, so this version does not show them. Agla is told this in the one ask.
+- Out: the three forms (photo, event, post) and the website release the photos need. Agla has not seen those drawings.
+- No dead button: the plus and the three dots come with their forms, so this version does not show them, and an empty feed says that there are no photos yet without offering to add one. Agla is told this in the one ask.
 - No change on the server and no production release: every call exists. The website keeps its look and behaviour.
 
 ## Facts from the code
@@ -24,7 +25,7 @@ On Agla's Android phone, in Hebrew, the app opens after login on photos, slides 
 | Need | Call | Note |
 |---|---|---|
 | Member, waiting, not asked | `SITE_MEMBER_INFO` | answers status member, pending, not_applied |
-| Photo feed | `SITE_PICTURES` | items, event names, authors by user id; `before` (a date) pages at a steady cost, `offset` gets slower with depth; the addresses of the resized pictures end after 1 hour (`FirebaseStorageService.ts:61`); a video comes as an address only, no picture, no length |
+| Photo feed | `SITE_PICTURES` | items, event names, authors by user id; `before` (a date) pages at a steady cost, `offset` gets slower with depth; `before` is strictly "earlier than" (`GalleryPhotoRepository.ts:99`) and many dates carry no time, so entries of the last date on a page fall out of the next one; the addresses of the resized pictures end after 1 hour (`FirebaseStorageService.ts:61`); a video comes as an address only, no picture, no length |
 | Likes shown | `SITE_PICTURES_LIKES` | one request for the pictures on screen, answers per picture index |
 | Give or take a like | `SITE_PHOTO_IMAGE_LIKES`, `SITE_ANNIVERSARY_EVENT_IMAGE_LIKES` | gallery and event pictures have different calls |
 | Calendar month | `SITE_ANNIVERSARIES`, `SITE_CALENDAR_OCCURRENCES` | month counts from 0; the server already resolves the Jewish date for the month |
@@ -41,13 +42,13 @@ Website unhurt, on every row that touches `src/shared`: `npm test`, `npx tsc --n
 ### H1. FamCircle: the shared logic of the three screens
 - Needs: famcircle#225 done (language and direction in `src/shared`).
 - Delivers, in `src/shared`, plain functions and types without React or DOM:
-  - feed: one entry per item with author, date, event name, description, its pictures and videos; paging by `before` without a lost or double entry when two entries carry the same date;
+  - feed: one entry per item with author, date, event name, description, its pictures and videos; paging by `before` without a lost or double entry: the next page is asked with the last date plus 1 ms, entries already known (by id) are dropped, and when a full page brings nothing new the same page is asked again with a doubled limit; the feed ends only when a page comes back shorter than its limit;
   - likes: `LikeRequestTracker` and the like types move here and the website imports them from here; which of the two like calls belongs to a picture; the like shown at once and taken back when the call fails;
   - calendar: month grid (week starts on Sunday, as on the website), days with an event, the month's list sorted by day, events and occurrences of one day without a double;
   - blog: title, author name, date, first line as plain text; one way for both kinds, as on the website: Markdown becomes HTML with `marked` 15.0.12 (the website's version, also added to mobile/package.json, because Metro finds packages only there), then the cleaning of famcircle#224, extended, gives plain data: headings, paragraphs, line breaks, bold, italic, underline, lists, quotes, links, pictures. An unknown tag goes but its text stays; only script, style and iframe go with their content. Links http, https and mailto; pictures https only; relative addresses are resolved against the site's address;
   - face after login from the member status; order of the three screens per direction;
   - new texts in the four label files: "not a member" title and line, from the table in the spec's section 5.1 (`{{name}}` is the site's name from /api/site). Hebrew is approved; the Turkish and the Arabic were checked by no native reader: that stands on the row;
-- Proof: the sha; unit tests in the root `npm test` for each point above, among them the two faults of today's home, and a post with a quote and a table that loses no word; the website unhurt; `grep -rlE "from ['\"]next/|\bwindow\.|\bdocument\.|react-dom" src/shared` finds no file.
+- Proof: the sha; unit tests in the root `npm test` for each point above, among them the two faults of today's home, a post with a quote and a table that loses no word, and a feed of 12 entries with one same date at a page size of 5, where all 12 come once each; the website unhurt; `grep -rlE "from ['\"]next/|\bwindow\.|\bdocument\.|react-dom" src/shared` finds no file.
 
 ### H2. FamCircle: the frame with three sliding screens
 - Needs: H1. famcircle#224 done (top bar, logo, bottom menu of the front page).
@@ -67,7 +68,7 @@ Website unhurt, on every row that touches `src/shared`: `npm test`, `npx tsc --n
 - Proof: preview pictures of a month with events, an empty one and December to January; a test that no sideways slide on the grid changes the month.
 
 ### H5. FamCircle: blog list and open post
-- Needs: H2, and Agla's yes on the drawing of the open post (O1).
+- Needs: H2. The list and the open post are approved (Agla 214555).
 - Delivers: list with title, author, date, first line; a press opens the post as a route of its own in the app's Stack: title, author, date, the text with its pictures in native elements, no web view and no script; the text's direction follows the language of the post, not of the app; a picture that fails shows a quiet tile; back returns to the same place; loading, empty, error.
 - Proof: preview pictures of each state and of one Markdown and one HTML post, and of an English post in the Hebrew app; test that a script tag and a javascript: link in either form are dropped; test that a post without an author record shows no empty name and no email.
 
@@ -105,15 +106,16 @@ H1 -> H2 -> H3, H4, H5 side by side -> H6 -> H8 -> H9. H7 runs beside H2 to H5.
 | Expo token file, allow rules, signing key | as in famcircle#215 | H8 |
 | first test member in FamCircle's local env file | famcircle#228 | H7 |
 
-## Agla's acts: 2
+## Agla's acts: 3
 
 1. One approve and Run of the spine, by its tail.
-2. Install and look (H9).
+2. Approve and Run of ant_executor#3892 and bob#949, if still open then (asked in 210973).
+3. Install and look (H9).
 
 ## Outside waits
 
 - famcircle#223 to #227 (page 1): approved; Run was asked in 210410.
-- famcircle#228 and custodian#461: approved; they wait for ant_executor#3892 and bob#949, asked in 210973. The spine is not filed before those are approved.
+- famcircle#228 and custodian#461: approved; they wait for ant_executor#3892 and bob#949, asked in 210973, both still not approved on 2026-12-26. Only H7, and H8 after it, wait for them. They are named in the one ask, so that nothing in the spine waits on an unapproved row once he has approved.
 - Mobile: a wait on Agla for a real Android phone exists only in H9; no lane has one.
 
 ## What the host must have
@@ -122,9 +124,9 @@ Nothing new: the build tools and the token are those of famcircle#215.
 
 ## Open points
 
-- O1: drawn (Compass 211034, spec v0.9 section 6.3); waits for Agla's answer: list, or all posts in full. H5 only.
+- O1 CLOSED: the list, a press opens the post (Agla 214555 on the drawing, read so by Compass 214574).
 - O2, O3 CLOSED (Mobile 211022): expo-video and expo-image as above; the direction is proved only on the phone (H9).
-- O4 (FamCircle): is any file of H1 touched by work now under way on another branch?
+- O4 CLOSED (2026-12-25): no branch touches the files of H1.
 - Compass has no access to this repo (211034); it checks the texts from a message.
 
 ## Dry run
@@ -133,6 +135,6 @@ Each owner answers in one line per row: "I have all I need" or "missing: X", wit
 
 | Owner | Rows | Answer |
 |---|---|---|
-| FamCircle | H1 to H9 | |
-| Mobile | H2, H3, H6, H8 as expert | 211062: H2, H3, H6, H8 have all they need; H5 too with the changes of v3; reads the final rows before Dasi |
-| Compass | texts of H1, O1 | 211034: all but H5 have what they need; H5 waits for O1 |
+| FamCircle | H1 to H9 | 211246: has all it needs |
+| Mobile | H2, H3, H6, H8 as expert | 211062: H2, H3, H6, H8 have all they need; H5 too with the changes of v3; review of v4 (Agla 214555): open |
+| Compass | texts of H1, O1 | 211034: all but H5 have what they need; H5 free since 214574 |
