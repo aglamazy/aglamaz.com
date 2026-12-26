@@ -1,9 +1,10 @@
 # Spine: FamCircle, one shared code and two thin layers (website, phone), with the app's home on top
 
 v9, 2026-12-26, DRAFT, not approved. Agla on v8 (215516, verified): "Not approved. I don't see that you split existing to logic and two layers of UI. All data, apis, etc should be shared code. Don't file the tickets until I approve the spine." The nine tickets of v8 are withdrawn. No ticket exists for this plan and none is filed before his yes.
+And 215509 (verified): "I remind you that the task is now create a thin UI. So all the logic, backend, database should be based on existing."
 Manager: General. Builder: FamCircle. Platform expert: Mobile. Product: Compass.
 Sources: 215516; 208762 ("honor the shared code, only thin layer of ui is separated"); 209091; 210766, 210954, 214555 (home and drawings approved); 215494.
-Spec and drawing: Buddy repo, dev 066b4f67, `agents/compass/specs/famcircle-mobile.md` (v0.19) and `famcircle-family-home.html`.
+Spec and drawing: Buddy repo, dev 0891fcc3, `agents/compass/specs/famcircle-mobile.md` (v0.20) and `famcircle-family-home.html`.
 
 ## Tail
 
@@ -27,6 +28,8 @@ On Agla's Android phone, in Hebrew, the app opens after login on photos, slides 
 | Website and phone | both React 19 and TypeScript, so state and rules can be the same code |
 
 ## The split
+
+The existing code is moved, not written anew: a rule or a call goes to the shared part as it is in the website today, with its tests, and the website uses it from there. Only what does not exist yet is new: the phone's layout, its device parts, and what is kept without a connection. Server and database stay as they are.
 
 | Layer | Where | Holds | Never holds |
 |---|---|---|---|
