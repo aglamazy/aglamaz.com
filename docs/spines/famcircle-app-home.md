@@ -2,6 +2,7 @@
 
 v9, 2026-12-26, DRAFT, not approved. Agla on v8 (215516, verified): "Not approved. I don't see that you split existing to logic and two layers of UI. All data, apis, etc should be shared code. Don't file the tickets until I approve the spine." The nine tickets of v8 are withdrawn. No ticket exists for this plan and none is filed before his yes.
 And 215509 (verified): "I remind you that the task is now create a thin UI. So all the logic, backend, database should be based on existing."
+And 215593 (verified): "Yes, I think the web uploads content to firebase directly. So General will need to plan that the uploads goes to the backend and some paths work for web and app." Read as: the same paths for both (Compass 215596).
 Manager: General. Builder: FamCircle. Platform expert: Mobile. Product: Compass.
 Sources: 215516; 208762 ("honor the shared code, only thin layer of ui is separated"); 209091; 210766, 210954, 214555 (home and drawings approved); 215494.
 Spec and drawing: Buddy repo, dev 6a799359, `agents/compass/specs/famcircle-mobile.md` (v0.21) and `famcircle-family-home.html`.
@@ -31,7 +32,7 @@ How it is counted: every use of `apiFetch(`, `apiFetchSilent(` or `fetch(` (also
 
 ## The split
 
-The existing code is moved, not written anew: a rule or a call goes to the shared part as it is in the website today, with its tests, and the website uses it from there. Only what does not exist yet is new: the phone's layout, its device parts, and what is kept without a connection. Server and database stay as they are.
+The existing code is moved, not written anew: a rule or a call goes to the shared part as it is in the website today, with its tests, and the website uses it from there. Only what does not exist yet is new: the phone's layout, its device parts, and what is kept without a connection. Server and database stay as they are, with one exception by Agla's word: files are no longer sent from the browser straight to Firebase but through our server (S3b).
 
 | Layer | Where | Holds | Never holds |
 |---|---|---|---|
@@ -39,11 +40,11 @@ The existing code is moved, not written anew: a rule or a call goes to the share
 | Device parts | contract in `src/shared/platform`; website `src/platform`, phone `mobile/src/platform` | the few things a device does its own way: upload a file, shrink a picture, keep a value, keep tokens, copy or share, open a link | rules, server calls |
 | Website | `src/app`, `src/components` | layout, menus, keyboard and mouse | server calls, Firebase, date or permission rules |
 | Phone | `mobile/` | native layout, gestures, navigation | the same |
-| Server, stays as it is | `src/app/api`, `src/services`, `src/repositories` | the database and mail | it takes its answer types from the shared part |
+| Server, stays as it is but for uploads (S3b) | `src/app/api`, `src/services`, `src/repositories` | the database and mail | it takes its answer types from the shared part |
 
-A new screen on the phone is then layout only. One exception is known: adding on the phone (see "Out"). Going to another screen is no device part: shared code returns the result ("session ended"), the layout goes.
+A new screen on the phone is then layout only. Going to another screen is no device part: shared code returns the result ("session ended"), the layout goes.
 
-## Tasks A: split the existing website, nine tasks
+## Tasks A: split the existing website, ten tasks
 
 Common to all rows: branch dev; outside `mobile/` only `src/shared`, its tests, the web files that now import from it, `public/locales` (new texts), the test line in the root package.json and docs change. Checks run through batchq. Tests use made-up data only: the repo is public. Agla's own login is never used by a lane.
 Website unhurt, on every row that touches `src/shared`: `npm test`, `npx tsc --noEmit`, `npx next build --webpack` exit 0.
@@ -70,27 +71,37 @@ Every S row: the website looks and behaves as before. Shown by S1's record: same
 - Needs: S2.
 - Delivers: shared stores for the login, the member, the site and read-only links; one function per question "may this member ...", used by every screen; language, direction and the loading of texts; what is remembered between visits and when it is deleted.
 - Session contract, the existing `src/shared/auth/session.ts` and `api/client.ts` made complete: get a token, refresh once for all waiting calls, save, end with a reason. The existing answers stay: 401 refreshes once and repeats, a lost race (409) reads the newer tokens, a second 401 ends the session, no connection and 5xx do not end it.
-- Device contract, `src/shared/platform`, with the website's side in this row and the phone's in P1, P5 and the next version: `uploadFile(handle, path, type, onProgress, stop)` gives an address; `choosePictures` and `shrinkPicture(handle, maxWidth, quality)`, with HEIC and the crop; `keep(key)` and `tokens` read, write, delete, all async; `copyText`, `shareText`, `openLink`; `isOnline` and "the app is in front again" with a notice of change; `signInWithGoogle` and the storage sign-in behind an upload; language and time zone of the device; the settings given at the start (server address, Firebase values). A picture is an opaque handle, never a File. Each contract is tested with a second, made-up phone side. Upload and picture are the website's present code (`ImageStore.ts`, `resizeToWebp`) moved behind it.
+- Device contract, `src/shared/platform`, with the website's side in this row and the phone's in P1, P5 and the next version: `readPart(handle, from, length)` gives the bytes of a part of a file; `choosePictures` and `shrinkPicture(handle, maxWidth, quality)`, with HEIC and the crop; `keep(key)` and `tokens` read, write, delete, all async; `copyText`, `shareText`, `openLink`; `isOnline` and "the app is in front again" with a notice of change; `signInWithGoogle`; language and time zone of the device; the settings given at the start (server address, Firebase values). A picture is an opaque handle, never a File. Each contract is tested with a second, made-up phone side. The picture part is the website's present code (`resizeToWebp`, `heicConvert.ts`) moved behind it.
 - The end of a session, one place for both: every shared store has a reset and all are called (today sign-out clears only login and member; the website is saved by its page load, the app lives on). Order: read the token, delete everything here, then tell the server (`refresh/logout`, which takes it in the body).
 - Texts: `public/locales` stays the one source and is added to the folders Metro watches; the phone's fixed Hebrew texts go.
 - What stays in each layout: the address bar, links into the app, the back button. The rule which screen an address means is shared.
 - Proof: tests per permission for guest, waiting, member, owner and admin; the record is equal.
 
+### S3b. FamCircle: every upload goes through our server, one path for website and app
+- Needs: S3. Shuki reads the sha before the merge to dev.
+- Today: photos, videos, pictures of events and entries, and the profile picture go from the browser straight to Firebase (`ImageStore.ts`, `PhotoUploadModal.tsx`, `EditUserDetails.tsx`, the calendar page, the two entry pages); only the blog's pictures go through the server (`content-images`).
+- The limit: the host takes at most 4.5 MB in one request (Vercel's document, read 26 December 2026; 20 MB only as a public beta with more memory). A video may have 50 MB. So a file goes in parts of 4 MB, one after the other; Google's storage takes parts in this way when each but the last is a multiple of 256 KB (Google's document on resumable uploads).
+- Delivers: 1. start: `POST /api/site/{siteId}/uploads` with what it is for (gallery, event, entry, profile, post), type and size; the server checks login, membership, kind, type and size (picture 15 MB, video 50 MB, as today), chooses the folder of today and a name that never repeats, opens the upload at Google and gives back a sealed ticket, never Google's own address, which alone would allow writing. 2. parts: `PUT .../uploads/{ticket}`; the answer says how much has arrived, so a broken upload goes on from there. 3. the last part gives the address that an entry stores, in today's form.
+- One shared function `upload(handle, purpose, onProgress, stop)` on top of it, used by all places above and by the blog; a picture is made smaller before sending, as today, and passes in one part. `content-images` stays until nothing calls it.
+- Existing files and links stay. Firebase's sign-in for the storage is no longer used by the website; its library stays only for the login.
+- Proof: tests with a made-up storage: a file of 50 MB arrives byte for byte in 13 parts; stop and go on; a part sent twice; a ticket of another member, another site or a changed one is refused; too large, wrong type and a guest are refused; two videos at the same moment get two names. The largest request sent is below 4.5 MB. The record differs only in the upload calls, listed on the row. With a test member on famcircle.org, after the first website release: one picture and one made-up video of 45 MB, added and played.
+
 ### S4. FamCircle: photos
-- Needs: S3, famcircle#240 (a file name that never repeats).
+- Needs: S3b; famcircle#240 done (it cures the website now; with S3b the server gives the name).
 - Delivers: everything of the photos screens except layout; a store can start from kept content with its date; "ask this entry's page again, once" for addresses that have ended: feed and paging, hearts, names, edit, delete, adding with upload and its progress. The website's photos page, the new-photo page and the photo windows become layout. The rules:
   - feed: one entry per item with author, date, event name, description, its pictures and videos; paging by `before` without a lost or double entry: the next page is asked with the last date plus 1 ms, entries already known (by id) are dropped, and when a full page brings nothing new the same page is asked again with a doubled limit; the feed ends only when a page comes back shorter than its limit; an entry with no picture and no video is not shown (the server sends such events; the website shows nothing for them), and when a page brings nothing to show, the next page is asked at once, until there is something to show or the feed ends;
   - likes: `LikeRequestTracker` and the like types move here and the website imports them from here; which of the two like calls belongs to a picture, with its address and body; a video's index is the number of pictures in its entry plus its place among the videos: the gallery call accepts it, the event call counts pictures only and answers 400, so a video in an event entry has no heart; the like shown at once and taken back when the call fails;
 - Proof: tests for each rule, among them 12 entries of one date at page size 5, all once; a page of empty entries, then one with a picture; a video in a gallery and in an event entry; upload that stops and goes on; the record is equal.
 
 ### S5. FamCircle: calendar and events
-- Needs: S3 (pictures of events and entries go through its `uploadFile` and `shrinkPicture`).
+- Needs: S3b.
 - Delivers: everything of the calendar screens except layout; the store can start from kept content with its date; the Jewish date always comes from the server's answer, never from the phone's own Intl (`hebrew.ts` stays on the server): month, search, the event and its yearly entries, the event form with its checks, the Jewish date, pictures of an entry. Of the rules:
   - calendar: month grid (week starts on Sunday, as on the website), days with an event, the month's list sorted by day, events and occurrences of one day without a double;
+- Search, how the day is found: the stored yearly dates only suggest where to look; the month call decides. If the month does not hold the event, ask the month before and the month after; without a stored date for the year, start from the month of its everyday date. If the day found is already past, the same for next year. Not found: the event's own date, never an endless search. Tests: a stored date in the wrong month, a missing year, a date that passed this month (Mobile 215608).
 - Proof: tests for month borders, leap years of both calendars, an event kept by the Jewish date, search; the record is equal.
 
 ### S6. FamCircle: blog
-- Needs: S3; famcircle#224 done (its cleaning of HTML in `src/shared` is what this row extends).
+- Needs: S3b; famcircle#224 done (its cleaning of HTML in `src/shared` is what this row extends).
 - Delivers: everything of the blog screens except layout: list, post, writing and editing, translation, review, subscription. Title, author, date and first line are prepared once for both. The website keeps showing the text with its `BlogPostBody`, as today; the plain data below is for the phone:
   - blog: title, author name, date, first line as plain text; one way for both kinds, as on the website: Markdown becomes HTML with `marked` 15.0.12 (the website's version, also added to mobile/package.json, because Metro finds packages only there), then the cleaning of famcircle#224, extended, gives plain data: headings, paragraphs, line breaks, bold, italic, underline, lists, quotes, links, pictures. An unknown tag goes but its text stays; only script, style and iframe go with their content. Links http, https and mailto; pictures https only; relative addresses are resolved against the site's address;
 - Proof: tests with a Markdown and an HTML post, a quote and a table that lose no word, a script and a javascript: link that are dropped; the record is equal.
@@ -101,7 +112,7 @@ Every S row: the website looks and behaves as before. Shown by S1's record: same
 - Proof: tests for the rules moved; the record is equal; the count has fallen by the calls of these pages.
 
 ### S7b. FamCircle: members, profile, settings, invitation and sign-up
-- Needs: S3.
+- Needs: S3b.
 - Delivers: the same for members, profile with picture, notifications, settings, invitation, welcome, sign-up with its verification, review of a post. Firebase's sign-in stays only in the website's device part.
 - Proof: as S7a; each way of sign-in and sign-up is in the record.
 
@@ -168,7 +179,7 @@ The phone's state and rules come only from the shared part; a P row that needs a
 
 ## Order
 
-S1 -> S2 -> S3 -> S4, S5, S6 and S7b side by side -> S7a -> S7c. P1 after S3; P2, P3, P4 each after P1 and its own S row; then P5 -> P7 -> P8. P6 after S2.
+S1 -> S2 -> S3 -> S3b -> S4, S5, S6 and S7b side by side -> S7a -> S7c. P1 after S3; P2, P3, P4 each after P1 and its own S row; then P5 -> P7 -> P8. P6 after S2.
 
 ## Known faults of the website, found while reading
 
@@ -181,8 +192,9 @@ Proposal: repair all three in the split (Compass agrees). Agla decides, in the o
 
 ## Out
 
-- The plus and the three dots on the phone: their drawings come as the next version; after this split they are mostly layout. Adding needs one more thing: today the storage login is given only to the website's cookie, so the phone can not upload the way the website does. For pictures an existing call of the website takes the phone's login (`SITE_CONTENT_IMAGES`; read, not tried); for videos the way is open and may need one small server row, which would then be asked for with that version.
-- No change of the database, of a server answer or of an address.
+- The plus and the three dots on the phone: their drawings come as the next version; after this split and S3b they are layout and the phone's `choosePictures`, `shrinkPicture` and `readPart`.
+- Closing the storage against direct writing (the Firebase rules): only after the second website release, when nothing writes there directly any more. A row of its own with Zach, asked for then; it makes the storage safer.
+- No change of the database, of a server answer or of an address, but for the new upload calls of S3b.
 
 ## Facts from the code
 
@@ -213,6 +225,6 @@ The current home reads the title from the wrong field and shows events without a
 
 | Owner | Question | Answer |
 |---|---|---|
-| Mobile | Do shared hooks and stores run in the app, is the border right, P rows | 215591: yes, the cut is right; its lines a to l are in; not measured: that the hooks really run in the app (P1's preview shows it) |
-| FamCircle | Is the count right, are the S rows cut right, what is missing? | 215575: all its points are in; its yes to this version is open |
+| Mobile | Do shared hooks and stores run in the app, is the border right, P rows | 215591, 215608: yes, its lines a to l are in; S3b is new and open; not measured: that the hooks really run in the app (P1's preview shows it) |
+| FamCircle | Is the count right, are the S rows cut right, what is missing? | 215597: has all it needs; S3b is new and open |
 | Compass | Known faults 1 to 3: the wanted behaviour | 215564, in |
