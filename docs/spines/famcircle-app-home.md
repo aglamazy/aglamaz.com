@@ -4,7 +4,7 @@ v9, 2026-12-26, DRAFT, not approved. Agla on v8 (215516, verified): "Not approve
 And 215509 (verified): "I remind you that the task is now create a thin UI. So all the logic, backend, database should be based on existing."
 Manager: General. Builder: FamCircle. Platform expert: Mobile. Product: Compass.
 Sources: 215516; 208762 ("honor the shared code, only thin layer of ui is separated"); 209091; 210766, 210954, 214555 (home and drawings approved); 215494.
-Spec and drawing: Buddy repo, dev 0891fcc3, `agents/compass/specs/famcircle-mobile.md` (v0.20) and `famcircle-family-home.html`.
+Spec and drawing: Buddy repo, dev 6a799359, `agents/compass/specs/famcircle-mobile.md` (v0.21) and `famcircle-family-home.html`.
 
 ## Tail
 
@@ -150,7 +150,8 @@ The shared code has one behaviour, so each needs a word: repair it in the split,
 1. Calendar search: for a yearly event kept by the Jewish date it goes to the everyday date it was entered with, not to this year's (`calendar/page.tsx`, handleSearchSelect).
 2. Photo feed: the next page asks for "earlier than the last date", so entries of that same date can be missing (`photos/page.tsx:156`, `GalleryPhotoRepository.ts:99`). The rule in S4 cures it.
 3. The calendar's weekday names are English in every language.
-Proposal: repair all three in the split. Agla decides, in the one ask.
+Wanted (Compass 215564, spec v0.21 section 6.4): 1. a yearly event leads to its next date, today included, by its own calendar, and the mark stands on the day where the grid shows it; an event that happens once leads to its own date. 2. Every entry appears exactly once, newest date first, entries of one date in the same order on every load. 3. Weekday names in the language of the page; the first day of the week stays. None of the three needs a change on the server: the month call gives the right day already, and the feed is asked with the last date plus 1 ms, known ids dropped (S4).
+Proposal: repair all three in the split (Compass agrees). Agla decides, in the one ask.
 
 ## Out
 
@@ -188,4 +189,4 @@ The current home reads the title from the wrong field and shows events without a
 |---|---|---|
 | Mobile | Do shared hooks and stores (React 19, zustand 5) run in Expo 58 from `src/shared`, and what must Metro and mobile/package.json have? Which device parts are missing? Is any P row wrong? | |
 | FamCircle | Is the count right, are S1 to S7 cut right, which row is too large for one, what is missing? | |
-| Compass | Known faults 1 to 3: the wanted behaviour | |
+| Compass | Known faults 1 to 3: the wanted behaviour | 215564, in |
