@@ -8,24 +8,26 @@ Spec and drawing: Buddy repo, dev 6a799359, `agents/compass/specs/famcircle-mobi
 
 ## Tail
 
-On Agla's Android phone, in Hebrew, the app opens after login on photos, slides to calendar and blog, and he says so in his own words; and in the code no screen of website or phone calls the server or Firebase itself: the count, 139 today, reads 0. Read on demand as:
+On Agla's Android phone, in Hebrew, the app opens after login on photos, slides to calendar and blog, and he says so in his own words; and in the code no screen of website or phone calls the server or Firebase itself: the count, 143 today, reads 0. Read on demand as:
 1. the count script of S1 on dev: 0, with an empty list of exceptions;
 2. a login-audit record for his memberId with `client: "mobile"` and provider google.com, written after P7's build time and after P8's message was sent;
 3. his word in the message record;
-4. the website runs the split code: appCommit at https://aglamaz.com/api/health and https://famcircle.org/api/health contains S7.
+4. the website runs the split code: appCommit at https://aglamaz.com/api/health and https://famcircle.org/api/health contains S7c.
 
 ## Today, measured at dev c92a0bb
 
 | What | Number |
 |---|---|
 | Shared part, `src/shared` | 10 files, 771 lines: types, addresses, the client that sends a call, login tokens, languages |
-| Files of the website's screens, stores and hooks that call the server themselves | 56 |
-| Direct calls in them | 139 by a text search (S1 counts exactly), to 70 different addresses |
+| Files of the website that call the server themselves | 58 |
+| Direct calls in them | 143, to 70 different addresses |
 | Files outside the server that use Firebase's web library directly | 11 |
 | Calendar page | 1000 lines, about 730 before the first line of layout, 26 pieces of state, 10 calls |
 | Photos page | 885 lines, about 750 before the layout, 17 pieces of state, 8 calls |
 | Page of one entry of an event | 550 lines, 10 calls |
 | Website and phone | both React 19 and TypeScript, so state and rules can be the same code |
+
+How it is counted: every use of `apiFetch(`, `apiFetchSilent(` or `fetch(` (also with a type in between), without comments and declarations, in `.ts` and `.tsx` under `src`, except the server (`src/app/api`, `services`, `repositories`, `lib`, `integrations`, `templates`), `src/shared`, and the website's two sending files `utils/apiFetch.ts` and `utils/webApiClient.ts`. A few of them only load a picture or a file and not our server; S1 names those.
 
 ## The split
 
@@ -41,7 +43,7 @@ The existing code is moved, not written anew: a rule or a call goes to the share
 
 A new screen on the phone is then layout only.
 
-## Tasks A: split the existing website
+## Tasks A: split the existing website, nine tasks
 
 Common to all rows: branch dev; outside `mobile/` only `src/shared`, its tests, the web files that now import from it, `public/locales` (new texts), the test line in the root package.json and docs change. Checks run through batchq. Tests use made-up data only: the repo is public. Agla's own login is never used by a lane.
 Website unhurt, on every row that touches `src/shared`: `npm test`, `npx tsc --noEmit`, `npx next build --webpack` exit 0.
@@ -49,17 +51,22 @@ Every S row: the website looks and behaves as before. Shown by S1's record: same
 
 ### S1. FamCircle: the fence and the record
 - Needs: nothing.
-- Delivers: a script that counts direct server and Firebase calls outside `src/shared` and the device parts, with the list of files, run in `npm test`: a new one fails the test; a lint rule that forbids the imports named above in `src/shared`; a stand-in server with made-up data and a run that opens each screen of the website on localhost and stores its calls and pictures as the "before".
-- Proof: the count (139 expected, or the corrected number with its reason); a deliberate extra call fails; the record holds every member screen, public page and admin page, the missing ones named.
+- Delivers: a script that counts as described under "How it is counted" and lists imports of `firebase/` outside the device parts (11 files today), run in `npm test`: a new one fails the test; a lint rule that forbids the imports named above in `src/shared`; a stand-in server with made-up data and a run that opens each screen of the website on localhost and stores its calls and pictures as the "before".
+- The record, one folder per screen: `calls.json` with method, address, sorted query and body of every call in the order of sending, with ids and times of the made-up data fixed; one picture each at 390 and 1280 px in Hebrew and English, clock and motion stopped. "Equal" means: `calls.json` the same byte for byte, pictures without a differing pixel; each difference is named on the row with its reason.
+- The map, `docs/shared-calls.csv`: file, line, address, method, and the name of the shared function it becomes. S2 works it off line by line.
+- Proof: the count (143 expected, or the corrected number with its reason); a deliberate extra call fails; the record holds every member screen, public page and admin page, and the sign-up, invitation, welcome and review pages; the missing ones named.
 
 ### S2. FamCircle: every server call is one shared function
 - Needs: S1.
-- Delivers: in `src/shared/api` one typed function per call used by a screen, with the answer's type used by the server too; the website's screens use them. No other change in a screen.
+- Delivers: in `src/shared/api` one typed function per line of S1's map, with the answer's type used by the server too; the website's screens use them. No other change in a screen.
 - Proof: direct calls outside the shared part 0 (the login pages' Firebase sign-in and the uploads excepted, by name, until S3 to S5); the record is equal.
 
 ### S3. FamCircle: session, member, site, permissions
 - Needs: S2.
-- Delivers: shared stores for the login, the member, the site and read-only links; one function per question "may this member ...", used by every screen; the end of a session in one place; the contracts of the device parts, with the website's side.
+- Delivers: shared stores for the login, the member, the site and read-only links; one function per question "may this member ...", used by every screen; language, direction and the loading of texts; what is remembered between visits and when it is deleted.
+- Session contract, the existing `src/shared/auth/session.ts` and `api/client.ts` made complete: get a token, refresh once for all waiting calls, save, end with a reason. The existing answers stay: 401 refreshes once and repeats, a lost race (409) reads the newer tokens, a second 401 ends the session, no connection and 5xx do not end it.
+- Device contract, `src/shared/platform`, with the website's side in this row and the phone's in P1: `uploadFile(file, folder, name, onProgress, stop)` gives an address; `shrinkPicture(file, maxWidth, quality)` gives a file with width and height; `keep(key)` read, write, delete; `tokens` read, write, delete; `copyText`, `shareText`, `openLink`; `isOnline` with a notice of change. Upload and picture are the website's present code (`ImageStore.ts`, `resizeToWebp`) moved behind it.
+- What stays in each layout: the address bar, links into the app, the back button. The rule which screen an address means is shared.
 - Proof: tests per permission for guest, waiting, member, owner and admin; the record is equal.
 
 ### S4. FamCircle: photos
@@ -70,26 +77,36 @@ Every S row: the website looks and behaves as before. Shown by S1's record: same
 - Proof: tests for each rule, among them 12 entries of one date at page size 5, all once; a page of empty entries, then one with a picture; a video in a gallery and in an event entry; upload that stops and goes on; the record is equal.
 
 ### S5. FamCircle: calendar and events
-- Needs: S3.
+- Needs: S3 (pictures of events and entries go through its `uploadFile` and `shrinkPicture`).
 - Delivers: everything of the calendar screens except layout: month, search, the event and its yearly entries, the event form with its checks, the Jewish date, pictures of an entry. Of the rules:
   - calendar: month grid (week starts on Sunday, as on the website), days with an event, the month's list sorted by day, events and occurrences of one day without a double;
 - Proof: tests for month borders, leap years of both calendars, an event kept by the Jewish date, search; the record is equal.
 
 ### S6. FamCircle: blog
-- Needs: S3.
+- Needs: S3; famcircle#224 done (its cleaning of HTML in `src/shared` is what this row extends).
 - Delivers: everything of the blog screens except layout: list, post, writing and editing, translation, review, subscription. The text is prepared once for both:
   - blog: title, author name, date, first line as plain text; one way for both kinds, as on the website: Markdown becomes HTML with `marked` 15.0.12 (the website's version, also added to mobile/package.json, because Metro finds packages only there), then the cleaning of famcircle#224, extended, gives plain data: headings, paragraphs, line breaks, bold, italic, underline, lists, quotes, links, pictures. An unknown tag goes but its text stays; only script, style and iframe go with their content. Links http, https and mailto; pictures https only; relative addresses are resolved against the site's address;
 - Proof: tests with a Markdown and an HTML post, a quote and a table that lose no word, a script and a javascript: link that are dropped; the record is equal.
 
-### S7. FamCircle: all the rest of the website
+### S7a. FamCircle: the family's front page, blessing and memorial pages
 - Needs: S4, S5, S6.
-- Delivers: the same for the family's front page, blessing and memorial pages, members, profile, notifications, settings, invitation and sign-up, Dropbox import, and the admin pages. The list of exceptions is empty.
-- Proof: the count reads 0 and 0; no file outside `src/shared` and the device parts imports Firebase's web library; the record is equal; with the first test member (famcircle#228) on localhost against the sample family one walk through all member screens.
+- Delivers: the same split for the page after login, blessing and memorial pages, public pages with a form (contact, subscribe, join).
+- Proof: tests for the rules moved; the record is equal; the count has fallen by the calls of these pages.
+
+### S7b. FamCircle: members, profile, settings, invitation and sign-up
+- Needs: S3.
+- Delivers: the same for members, profile with picture, notifications, settings, invitation, welcome, sign-up with its verification, review of a post. Firebase's sign-in stays only in the website's device part.
+- Proof: as S7a; each way of sign-in and sign-up is in the record.
+
+### S7c. FamCircle: Dropbox import, Geni and the admin pages; the list is empty
+- Needs: S7a, S7b.
+- Delivers: the same for these; the list of exceptions is removed from S1's script.
+- Proof: the count reads 0; `firebase/` is imported only in the website's device parts; the record is equal; with the first test member (famcircle#228) on localhost against the sample family one walk through all member screens.
 
 ### Website releases: two, no rows (a merge is no task, Agla 210169)
-After S6 and after S7, so that no release is too large to judge. For each: the compare link, the list of what changed, and the way back (the merge undone); Agla merges; both sites are checked within minutes.
+After S6 and after S7c, so that no release is too large to judge. For each: the compare link, the list of what changed, and the way back (the merge undone); Agla merges; both sites are checked within minutes.
 
-## Tasks B: the phone's layer
+## Tasks B: the phone's layer, eight tasks
 
 The phone's state and rules come only from the shared part; a P row that needs a rule that is not there adds it there, with its test.
 
@@ -133,7 +150,7 @@ The phone's state and rules come only from the shared part; a P row that needs a
 - Proof: FINISHED, sha on dev, link with its end date; signing SHA-1 as on famcircle#215; 0 files named .env* in the inspect folder; marker count 0; `allowBackup` false.
 
 ### P8. Tail. FamCircle: Agla's phone
-- Needs: P7, S7 live on the website.
+- Needs: P7, S7c live on the website.
 - One short message in General's thread with Agla (214863), once, with the APK link and its end date. Install over the old app, do not uninstall. Then press your letter at the top, sign out, and log in again with Google: the app opens on photos. Then, in Hebrew: slide both ways; a group of pictures in full screen (slide past the last one: nothing else moves); a video; a heart; one blog post written in Markdown (the phone's own JavaScript engine is not in the preview); the back gesture from the edge; last, after all three screens were open once, flight mode: each screen shows its last content with the date. These are the points the browser preview cannot prove, the Hebrew direction of the pager first among them.
 - Before sending, the message names an entry with several pictures, one with a video and a Markdown post on aglamaz.com, if a lane can know them without a member's login; otherwise it describes them in words, and a kind that does not exist there is left out and named on the row.
 - His word per point stands on the row, or "he did not say". What the drawing promised and does not work on the phone is a defect: it reopens the row that promised it, and the tail does not close on it.
@@ -142,7 +159,7 @@ The phone's state and rules come only from the shared part; a P row that needs a
 
 ## Order
 
-S1 -> S2 -> S3 -> S4, S5, S6 side by side -> S7. P1 after S3; P2, P3, P4 each after P1 and its own S row; then P5 -> P7 -> P8. P6 after S2.
+S1 -> S2 -> S3 -> S4, S5, S6 and S7b side by side -> S7a -> S7c. P1 after S3; P2, P3, P4 each after P1 and its own S row; then P5 -> P7 -> P8. P6 after S2.
 
 ## Known faults of the website, found while reading
 
@@ -188,5 +205,5 @@ The current home reads the title from the wrong field and shows events without a
 | Owner | Question | Answer |
 |---|---|---|
 | Mobile | Do shared hooks and stores (React 19, zustand 5) run in Expo 58 from `src/shared`, and what must Metro and mobile/package.json have? Which device parts are missing? Is any P row wrong? | |
-| FamCircle | Is the count right, are S1 to S7 cut right, which row is too large for one, what is missing? | |
+| FamCircle | Is the count right, are the S rows cut right, what is missing? | 215575: all its points are in; its yes to this version is open |
 | Compass | Known faults 1 to 3: the wanted behaviour | 215564, in |
