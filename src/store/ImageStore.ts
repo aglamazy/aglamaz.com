@@ -1,6 +1,35 @@
 import { initFirebase, auth, ensureFirebaseSignedIn } from '@/firebase/client';
 import { getStorage, ref, uploadBytes, getDownloadURL } from 'firebase/storage';
+import type { Auth } from 'firebase/auth';
+import type { FirebaseStorage, StorageReference, UploadMetadata } from 'firebase/storage';
 import { ensureDecodableImage } from '@/utils/heicConvert';
+
+type ImageStoreDependencies = {
+  initFirebase: () => void;
+  auth: () => Auth;
+  ensureFirebaseSignedIn: () => Promise<void>;
+  getStorage: () => FirebaseStorage;
+  ref: (storage: FirebaseStorage, path: string) => StorageReference;
+  uploadBytes: (storageRef: StorageReference, data: Blob | Uint8Array | ArrayBuffer, metadata?: UploadMetadata) => Promise<unknown>;
+  getDownloadURL: (storageRef: StorageReference) => Promise<string>;
+};
+
+const defaultImageStoreDependencies: ImageStoreDependencies = {
+  initFirebase,
+  auth,
+  ensureFirebaseSignedIn,
+  getStorage,
+  ref,
+  uploadBytes,
+  getDownloadURL,
+};
+
+let imageStoreDependencies = defaultImageStoreDependencies;
+
+/** Test-only dependency seam for exercising the real gallery upload methods without Firebase. */
+export function setImageStoreDependenciesForTesting(dependencies: ImageStoreDependencies): void {
+  imageStoreDependencies = dependencies;
+}
 
 export class ImageStore {
   /**
@@ -76,22 +105,22 @@ export class ImageStore {
    * Upload image to Firebase Storage
    */
   static async uploadImage(file: File, path: string): Promise<string> {
-    initFirebase();
-    await ensureFirebaseSignedIn();
+    imageStoreDependencies.initFirebase();
+    await imageStoreDependencies.ensureFirebaseSignedIn();
 
-    const currentUser = auth().currentUser;
+    const currentUser = imageStoreDependencies.auth().currentUser;
     if (!currentUser) {
       throw new Error('Not signed in to Firebase');
     }
 
-    const storage = getStorage();
-    const storageRef = ref(storage, `${path}/${currentUser.uid}/${Date.now()}_${file.name}`);
+    const storage = imageStoreDependencies.getStorage();
+    const storageRef = imageStoreDependencies.ref(storage, `${path}/${currentUser.uid}/${Date.now()}_${file.name}`);
 
-    await uploadBytes(storageRef, file, {
+    await imageStoreDependencies.uploadBytes(storageRef, file, {
       cacheControl: 'public, max-age=31536000, immutable',
     });
 
-    return await getDownloadURL(storageRef);
+    return await imageStoreDependencies.getDownloadURL(storageRef);
   }
 
   /**
@@ -114,48 +143,48 @@ export class ImageStore {
       throw new Error(`Video exceeds 50 MB limit (${(file.size / 1024 / 1024).toFixed(1)} MB)`);
     }
 
-    initFirebase();
-    await ensureFirebaseSignedIn();
+    imageStoreDependencies.initFirebase();
+    await imageStoreDependencies.ensureFirebaseSignedIn();
 
-    const currentUser = auth().currentUser;
+    const currentUser = imageStoreDependencies.auth().currentUser;
     if (!currentUser) {
       throw new Error('Not signed in to Firebase');
     }
 
-    const fileName = `${Date.now()}.mp4`;
-    const storage = getStorage();
-    const storageRef = ref(storage, `gallery/${currentUser.uid}/${fileName}`);
+    const fileName = `${Date.now()}-${crypto.randomUUID()}.mp4`;
+    const storage = imageStoreDependencies.getStorage();
+    const storageRef = imageStoreDependencies.ref(storage, `gallery/${currentUser.uid}/${fileName}`);
 
-    await uploadBytes(storageRef, file, {
+    await imageStoreDependencies.uploadBytes(storageRef, file, {
       contentType: 'video/mp4',
       cacheControl: 'public, max-age=31536000, immutable',
     });
 
-    return await getDownloadURL(storageRef);
+    return await imageStoreDependencies.getDownloadURL(storageRef);
   }
 
   /**
    * Upload gallery photo (resize to WebP first)
    */
   static async uploadGalleryPhoto(file: File, maxWidth = 1600, quality = 0.9): Promise<string> {
-    initFirebase();
-    await ensureFirebaseSignedIn();
+    imageStoreDependencies.initFirebase();
+    await imageStoreDependencies.ensureFirebaseSignedIn();
 
-    const currentUser = auth().currentUser;
+    const currentUser = imageStoreDependencies.auth().currentUser;
     if (!currentUser) {
       throw new Error('Not signed in to Firebase');
     }
 
     const blob = await this.resizeToWebp(file, maxWidth, quality);
-    const fileName = `${Date.now()}.webp`;
-    const storage = getStorage();
-    const storageRef = ref(storage, `gallery/${currentUser.uid}/${fileName}`);
+    const fileName = `${Date.now()}-${crypto.randomUUID()}.webp`;
+    const storage = imageStoreDependencies.getStorage();
+    const storageRef = imageStoreDependencies.ref(storage, `gallery/${currentUser.uid}/${fileName}`);
 
-    await uploadBytes(storageRef, blob, {
+    await imageStoreDependencies.uploadBytes(storageRef, blob, {
       contentType: 'image/webp',
       cacheControl: 'public, max-age=31536000, immutable',
     });
 
-    return await getDownloadURL(storageRef);
+    return await imageStoreDependencies.getDownloadURL(storageRef);
   }
 }
