@@ -19,13 +19,12 @@ export async function POST(request: NextRequest) {
     const familyRepository = new FamilyRepository();
     const signupRequest = await familyRepository.verifySignupRequest(token, userId);
 
-    const origin = new URL(request.url).origin;
     await adminNotificationService.notify('pending_member', {
       userId,
       siteId: signupRequest.siteId,
       firstName: signupRequest.firstName,
       email: signupRequest.email,
-    }, origin);
+    });
 
     // Mark as sent so the login API side-effect won't send a duplicate
     const email = signupRequest.email.toLowerCase().trim();

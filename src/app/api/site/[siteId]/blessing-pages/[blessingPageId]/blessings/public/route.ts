@@ -138,7 +138,6 @@ export const POST = async (
       guestEmail: trimmedEmail,
     });
 
-    const origin = new URL(request.url).origin;
     const notify = getNotifyOverride() ?? adminNotificationService.notify.bind(adminNotificationService);
     await notify(
       'guest_blessing',
@@ -147,8 +146,7 @@ export const POST = async (
         authorName: trimmedName,
         content: trimmedContent,
         guestEmail: trimmedEmail,
-      },
-      origin
+      }
     ).catch((err) => console.error('[public blessing] admin notification failed:', err));
 
     return Response.json({ blessing }, { status: 201 });

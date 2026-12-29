@@ -1,3 +1,4 @@
+import { getBaseUrlForSite } from '@/utils/serverUrls';
 import { after } from 'next/server';
 import { withMemberGuard } from '@/lib/withMemberGuard';
 import { BlogRepository } from '@/repositories/BlogRepository';
@@ -219,16 +220,20 @@ const postHandler = async (request: Request, context: GuardContext & { params: P
       const memberRepo = new MemberRepository();
       const author = await memberRepo.getById(user.userId);
       const taggedByName = author?.displayName || user.email || 'Someone';
-      const appUrl = (process.env.NEXT_PUBLIC_APP_URL || '').replace(/\/+$/, '');
-      await TagNotificationService.notifyTaggedMembers({
-        siteId,
-        taggedMemberIds: validTaggedMemberIds,
-        taggedByMemberId: user.userId,
-        taggedByName,
-        contentType: 'post',
-        contentLink: `${appUrl}/app/blog`,
-        imageUrl: extractFirstImageUrl(content),
-      }).catch((err) => console.error('[blog] tag notification failed:', err));
+      try {
+        const appUrl = await getBaseUrlForSite(post.siteId);
+        await TagNotificationService.notifyTaggedMembers({
+          siteId: post.siteId,
+          taggedMemberIds: validTaggedMemberIds,
+          taggedByMemberId: user.userId,
+          taggedByName,
+          contentType: 'post',
+          contentLink: `${appUrl}/app/blog`,
+          imageUrl: extractFirstImageUrl(content),
+        });
+      } catch {
+        console.error(`[mail] kind=tag-post siteId=${post.siteId} notification failed`);
+      }
     }
 
     const localized = localize(post, primaryLocale);
@@ -328,16 +333,20 @@ const putHandler = async (request: Request, context: GuardContext & { params: Pr
       const memberRepo = new MemberRepository();
       const editor = await memberRepo.getById(user.userId);
       const taggedByName = editor?.displayName || user.email || 'Someone';
-      const appUrl = (process.env.NEXT_PUBLIC_APP_URL || '').replace(/\/+$/, '');
-      await TagNotificationService.notifyTaggedMembers({
-        siteId,
-        taggedMemberIds: newlyTaggedMemberIds,
-        taggedByMemberId: user.userId,
-        taggedByName,
-        contentType: 'post',
-        contentLink: `${appUrl}/app/blog`,
-        imageUrl: extractFirstImageUrl(localized?.localized.content),
-      }).catch((err) => console.error('[blog] tag notification failed:', err));
+      try {
+        const appUrl = await getBaseUrlForSite(existing.siteId);
+        await TagNotificationService.notifyTaggedMembers({
+          siteId: existing.siteId,
+          taggedMemberIds: newlyTaggedMemberIds,
+          taggedByMemberId: user.userId,
+          taggedByName,
+          contentType: 'post',
+          contentLink: `${appUrl}/app/blog`,
+          imageUrl: extractFirstImageUrl(localized?.localized.content),
+        });
+      } catch {
+        console.error(`[mail] kind=tag-post siteId=${existing.siteId} notification failed`);
+      }
     }
 
     return Response.json({ post: updated, localized: localized?.localized });

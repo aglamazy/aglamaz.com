@@ -1,3 +1,4 @@
+import { getBaseUrlForSite } from '@/utils/serverUrls';
 import { NextRequest } from 'next/server';
 import { blogRepository } from '@/repositories/BlogRepository';
 import { FamilyRepository } from '@/repositories/FamilyRepository';
@@ -59,7 +60,7 @@ export async function POST(
     const author = await fam.getMemberByUserId(prePost.authorId, prePost.siteId);
     const authorEmail = (author as any)?.email as string | undefined;
     if (authorEmail) {
-      const appUrl = (process.env.NEXT_PUBLIC_APP_URL || '').replace(/\/+$/, '');
+      const appUrl = await getBaseUrlForSite(prePost.siteId);
       const editLink = `${appUrl}/app/blog/${prePost.id}/edit`;
       const authorName =
         (author as any)?.firstName || (author as any)?.displayName || 'Author';
@@ -106,8 +107,8 @@ export async function POST(
           : undefined,
       });
     }
-  } catch (err) {
-    console.error('[review/decide] author notification email failed', err);
+  } catch {
+    console.error(`[mail] kind=blog-review-decision siteId=${prePost.siteId} notification failed`);
     // Don't fail the request — the decision was already committed
   }
 

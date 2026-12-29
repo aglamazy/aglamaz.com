@@ -65,7 +65,6 @@ export async function POST(request: Request, { params }: { params: Promise<{ tok
     }
 
     const firstName = name.trim();
-    const origin = new URL(request.url).origin;
     const verificationToken = randomUUID();
     const expiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000);
 
@@ -85,7 +84,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ tok
       verificationToken,
       expiresAt,
       language: locale,
-    }, origin);
+    });
 
     const verificationUrl = await getUrl(
       AppRoute.AUTH_INVITE_VERIFY,

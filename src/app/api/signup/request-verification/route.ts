@@ -19,14 +19,13 @@ export async function POST(request: NextRequest) {
 
     const locale = language || 'en';
     const familyRepository = new FamilyRepository();
-    const origin = new URL(request.url).origin;
 
     // Check if this is a demo site — if so, auto-verify and auto-approve with no email step
     const site = await familyRepository.getSite(siteId);
     if (shouldAutoApprove(site)) {
       const signupRequest = await familyRepository.createSignupRequest(
         { firstName, email, siteId, status: 'pending_verification' },
-        origin,
+        undefined,
         { skipNotification: true }
       );
       await familyRepository.processSignupRequest(signupRequest.id, 'system', true);
@@ -44,7 +43,7 @@ export async function POST(request: NextRequest) {
       verificationToken,
       expiresAt,
       status: 'pending_verification'
-    }, origin);
+    });
 
     // Send verification email
     const verificationUrl = await getUrl(

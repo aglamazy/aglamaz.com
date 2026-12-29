@@ -44,4 +44,4 @@ git config --global "url.${REWRITE}.insteadOf" "ssh://git@github.com/"
 git config --global --add "url.${REWRITE}.insteadOf" "git@github.com:"
 git config --global --add "url.${REWRITE}.insteadOf" "https://github.com/"
 
-npm install
+npm ci
