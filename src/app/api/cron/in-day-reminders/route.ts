@@ -128,6 +128,7 @@ async function getHandler(request: NextRequest) {
         events,
         today,
         siteName,
+        siteBaseUrl,
         calendarUrlFor: (memberId) =>
           buildClickTrackingUrl(
             siteBaseUrl,
@@ -151,16 +152,19 @@ async function getHandler(request: NextRequest) {
       });
 
       for (const plan of plans) {
+        if ('errorName' in plan) {
+          totalFailed++;
+          console.error(`[mail] kind=in-day-reminder siteId=${siteId} error=${plan.errorName}`);
+          continue;
+        }
         try {
-          console.log(
-            `[cron/in-day-reminders] sending: site=${siteId} member=${plan.memberId} to=${plan.to}`,
-          );
           const delivered = await emailService.send({
             kind: 'in-day-reminder',
             carrier: 'resend',
             to: plan.to,
             subject: plan.subject,
             html: plan.html,
+            text: plan.text,
             lang: plan.lang,
             tracking: {
               origin: siteBaseUrl,
@@ -174,10 +178,7 @@ async function getHandler(request: NextRequest) {
           else totalSkipped++;
         } catch (memberErr) {
           totalFailed++;
-          console.error(
-            `[cron/in-day-reminders] error sending to member=${plan.memberId}:`,
-            memberErr,
-          );
+          console.error(`[mail] kind=in-day-reminder siteId=${siteId} error=${memberErr instanceof Error ? memberErr.name : 'UnknownError'}`);
         }
       }
     } catch (err) {

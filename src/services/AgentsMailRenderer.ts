@@ -1,4 +1,4 @@
-import { renderMail, type MailContent, type MailKind, type MailLang } from 'agents-mail';
+import { renderMail, type MailContent, type MailKind, type MailLang, type MailInput } from 'agents-mail';
 
 const MAIL_LOGO_PATH = '/mail/famcircle-tree.png';
 const MAIL_BACKGROUND = '#eef0f3';
@@ -32,14 +32,14 @@ export function assertSingleMailAddress(address: string): void {
  * The sole FamCircle adapter for agents-mail. Callers must supply the site's stored canonical
  * origin; request hosts are deliberately not accepted here.
  */
-export function renderFamCircleMail(input: FamCircleMailInput) {
+export function toAgentsMailInput(input: FamCircleMailInput): MailInput {
   assertSingleMailAddress(input.to);
   const baseUrl = new URL(input.siteBaseUrl);
   if (baseUrl.protocol !== 'https:' || baseUrl.pathname !== '/' || baseUrl.search || baseUrl.hash) {
     throw new Error('Mail site base URL must be a plain https origin');
   }
 
-  return renderMail({
+  return {
     to: input.to,
     subject: input.subject,
     shape: {
@@ -54,5 +54,9 @@ export function renderFamCircleMail(input: FamCircleMailInput) {
       background: MAIL_BACKGROUND,
     },
     content: input.content,
-  });
+  };
+}
+
+export function renderFamCircleMail(input: FamCircleMailInput) {
+  return renderMail(toAgentsMailInput(input));
 }

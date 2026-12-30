@@ -64,6 +64,7 @@ const baseParams = (events: AnniversaryEvent[]) => ({
   events,
   today: today(),
   siteName: 'Test Family',
+  siteBaseUrl: 'https://example.com',
   calendarUrlFor: () => 'https://example.com/app/calendar',
   manageLinkFor: (memberId: string) => `https://example.com/manage?m=${memberId}`,
 });
@@ -145,11 +146,11 @@ function testMemberWithoutEmailIsSkipped() {
   console.log('member without email is skipped passed');
 }
 
-// Matches only the clickable event row's anchor (style="display:flex...") - distinct from
-// the email's generic "Open Calendar" CTA button, which always points at calendarUrl.
+// The report's first event button replaces the old flex row, preserving its target.
 function extractRowHref(html: string): string | undefined {
-  const match = html.match(/<a href="([^"]*)" style="display:flex/);
-  return match?.[1];
+  const links = [...html.matchAll(/<a[^>]*href="([^"]*)"/g)].map((m) => m[1]);
+  // Two anchors precede the event: the calendar button and its visible text link.
+  return links[2];
 }
 
 function testDeathEventWithPublicMemorialUsesMemorialLink() {

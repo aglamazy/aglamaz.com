@@ -2,16 +2,11 @@
 // fires immediately at content-write time instead of waiting for a poll pass.
 
 import { MemberRepository } from '@/repositories/MemberRepository';
-import { ResendService, TaggedContentType } from '@/services/ResendService';
+import { buildTagNotificationEmail, resolveFamilyMailLocale, type TaggedContentType } from './FamilyMailTemplates';
+import { SiteRepository } from '@/repositories/SiteRepository';
+import { resolveDigestSiteName } from './DigestTemplateService';
+import { getBaseUrlForSite } from '@/utils/serverUrls';
 import { emailService } from '@/services/EmailService';
-
-function safeOriginOf(url: string): string | null {
-  try {
-    return new URL(url).origin;
-  } catch {
-    return null;
-  }
-}
 
 export interface NotifyTaggedMembersParams {
   siteId: string;
@@ -42,7 +37,7 @@ export class TagNotificationService {
 
   /** Sends a "you were tagged" email to each member, skipping the tagger and members without an email. */
   static async notifyTaggedMembers(params: NotifyTaggedMembersParams): Promise<void> {
-    const { siteId, siteName, taggedMemberIds, taggedByMemberId, taggedByName, contentType, contentLink, imageUrl } = params;
+    const { siteId, taggedMemberIds, taggedByMemberId, taggedByName, contentType, contentLink } = params;
     if (!taggedMemberIds.length) return;
 
     const memberRepo = new MemberRepository();
@@ -54,25 +49,18 @@ export class TagNotificationService {
         const member = await memberRepo.getById(memberId);
         if (!member || member.siteId !== siteId || !member.email) continue;
 
-        const lang = member.defaultLocale ?? 'he';
-        const dir = lang === 'he' ? 'rtl' : 'ltr';
-
-        const { subject, html } = ResendService.buildTagNotificationEmailHtml({
+        const lang = resolveFamilyMailLocale(member.defaultLocale);
+        const origin = await getBaseUrlForSite(siteId);
+        const site = await new SiteRepository().get(siteId);
+        if (!site) throw new Error('Site missing');
+        if (new URL(contentLink).origin !== origin) throw new Error('Content host mismatch');
+        const { subject, html, text } = buildTagNotificationEmail({
+          to: member.email, locale: lang, siteBaseUrl: origin,
+          siteName: resolveDigestSiteName(site, lang, siteId),
           firstName: member.firstName || member.displayName || member.email,
-          taggedByName,
-          contentType,
-          contentLink,
-          imageUrl,
-          lang,
-          dir,
-          siteName,
+          taggedByName, contentType, contentLink,
         });
 
-        console.log(
-          `[TagNotificationService] sending: site=${siteId} member=${member.email} contentType=${contentType}`,
-        );
-
-        const origin = safeOriginOf(contentLink);
         await emailService.send({
           kind: 'tag-notification',
           carrier: 'resend',
@@ -80,6 +68,7 @@ export class TagNotificationService {
           to: member.email,
           subject,
           html,
+          text,
           lang,
           tracking: origin
             ? {
@@ -92,10 +81,7 @@ export class TagNotificationService {
             : undefined,
         });
       } catch (error) {
-        console.error(
-          `[TagNotificationService] failed to notify member=${memberId} contentType=${contentType}:`,
-          error,
-        );
+        console.error(`[mail] kind=tag-notification siteId=${siteId} error=${error instanceof Error ? error.name : 'UnknownError'}`);
       }
     }
   }

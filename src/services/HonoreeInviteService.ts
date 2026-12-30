@@ -24,7 +24,8 @@ export async function sendHonoreeBlessingLink(params: {
   honoreeEmail?: string;
   authorName: string;
 }): Promise<void> {
-  const { siteId, event, honoreeMemberId, honoreeEmail, authorName } = params;
+  const { event, honoreeMemberId, honoreeEmail, authorName } = params;
+  const siteId = event.siteId;
 
   // The invite email is framed as "the family wrote blessings FOR YOU" (birthday/wedding
   // wording) — that framing breaks for a death/memorial event, whose honoree is the
@@ -77,27 +78,34 @@ export async function sendHonoreeBlessingLink(params: {
   const baseUrl = await getBaseUrlForSite(siteId);
   const blessingLinkUrl = `${baseUrl}/public/blessing-view/${link.token}`;
 
-  const { subject, html } = buildHonoreeInviteEmail({
-    locale: SOURCE_LOCALE,
-    siteName,
-    honoreeName,
-    authorName,
-    eventType: event.type,
-    blessingLinkUrl,
-  });
+  try {
+    const { subject, html, text } = buildHonoreeInviteEmail({
+      to: targetEmail,
+      siteBaseUrl: baseUrl,
+      locale: SOURCE_LOCALE,
+      siteName,
+      honoreeName,
+      authorName,
+      eventType: event.type,
+      blessingLinkUrl,
+    });
 
-  await emailService.send({
-    kind: 'blessing-invite',
-    carrier: 'resend',
-    siteId,
-    to: targetEmail,
-    subject,
-    html,
-    lang: SOURCE_LOCALE,
-    // Only trackable when the honoree is an existing member - a raw honoreeEmail (no
-    // member doc) has no recipientMemberId to key the log by.
-    tracking: honoreeMemberId
-      ? { origin: baseUrl, siteId, recipientMemberId: honoreeMemberId, sendType: 'blessing-invite', sendId: blessingPage.id }
-      : undefined,
-  });
+    await emailService.send({
+      kind: 'blessing-invite',
+      carrier: 'resend',
+      siteId,
+      to: targetEmail,
+      subject,
+      html,
+      text,
+      lang: SOURCE_LOCALE,
+      // Only trackable when the honoree is an existing member - a raw honoreeEmail (no
+      // member doc) has no recipientMemberId to key the log by.
+      tracking: honoreeMemberId
+        ? { origin: baseUrl, siteId, recipientMemberId: honoreeMemberId, sendType: 'blessing-invite', sendId: blessingPage.id }
+        : undefined,
+    });
+  } catch (error) {
+    console.error(`[mail] kind=blessing-invite siteId=${siteId} error=${error instanceof Error ? error.name : 'UnknownError'}`);
+  }
 }
