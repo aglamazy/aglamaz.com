@@ -1,4 +1,4 @@
-import { getFirestore, Timestamp } from 'firebase-admin/firestore';
+import { getFirestore, Timestamp, type Firestore } from 'firebase-admin/firestore';
 import { initAdmin } from '@/firebase/admin';
 import {
   DEFAULT_PREFERENCES,
@@ -16,7 +16,12 @@ export type {
 export class NotificationPreferencesRepository {
   private readonly collection = 'notificationPreferences';
 
-  private getDb() {
+  constructor(private readonly db?: Firestore) {}
+
+  private getDb(): Firestore {
+    if (this.db) {
+      return this.db;
+    }
     initAdmin();
     return getFirestore();
   }
@@ -49,6 +54,11 @@ export class NotificationPreferencesRepository {
     };
     await this.docRef(memberId).set(next);
     return next;
+  }
+
+  /** Removes the stored record. Until the member record is gone too, the member is back on the defaults (weekly digest, reminders on). */
+  async delete(memberId: string): Promise<void> {
+    await this.docRef(memberId).delete();
   }
 }
 

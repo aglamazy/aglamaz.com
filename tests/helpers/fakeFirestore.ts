@@ -8,16 +8,20 @@ export function makeFakeFirestore() {
   const store = new Map<string, Record<string, unknown>>();
   let nextId = 1;
 
-  function matches(data: Record<string, unknown>, filters: Array<[string, unknown]>) {
-    return filters.every(([field, value]) => data[field] === value);
+  function matches(data: Record<string, unknown>, filters: Array<[string, string, unknown]>) {
+    return filters.every(([field, op, value]) =>
+      op === 'in' ? (value as unknown[]).includes(data[field]) : data[field] === value);
   }
 
-  function makeQuery(name: string, filters: Array<[string, unknown]>) {
+  function makeQuery(name: string, filters: Array<[string, string, unknown]>) {
     return {
-      where(field: string, _op: string, value: unknown) {
-        return makeQuery(name, [...filters, [field, value]]);
+      where(field: string, op: string, value: unknown) {
+        return makeQuery(name, [...filters, [field, op, value]]);
       },
       orderBy() {
+        return this;
+      },
+      limit() {
         return this;
       },
       async get() {
@@ -28,7 +32,7 @@ export function makeFakeFirestore() {
             id: key.slice(name.length + 1),
             data: () => data,
           }));
-        return { docs };
+        return { docs, empty: docs.length === 0 };
       },
     };
   }
@@ -47,6 +51,13 @@ export function makeFakeFirestore() {
             async update(updates: Record<string, unknown>) {
               const existing = store.get(key) || {};
               store.set(key, { ...existing, ...updates });
+            },
+            async set(data: Record<string, unknown>) {
+              store.set(key, data);
+            },
+            async create(data: Record<string, unknown>) {
+              if (store.has(key)) throw new Error(`already exists: ${key}`);
+              store.set(key, data);
             },
             async delete() {
               store.delete(key);

@@ -1,4 +1,4 @@
-import { getFirestore, Timestamp } from 'firebase-admin/firestore';
+import { getFirestore, Timestamp, type Firestore } from 'firebase-admin/firestore';
 import { initAdmin } from '@/firebase/admin';
 import { LocalizableDocument } from '@/services/LocalizationService';
 import { ImageWithDimension } from '@/entities/ImageWithDimension';
@@ -19,7 +19,12 @@ export interface GalleryPhoto extends LocalizableDocument {
 export class GalleryPhotoRepository {
   private readonly collection = 'galleryPhotos';
 
-  private getDb() {
+  constructor(private readonly db?: Firestore) {}
+
+  private getDb(): Firestore {
+    if (this.db) {
+      return this.db;
+    }
     initAdmin();
     return getFirestore();
   }
@@ -127,6 +132,16 @@ export class GalleryPhotoRepository {
     }
 
     return items;
+  }
+
+  /** Every photo record this user made on the site, the soft-deleted ones included. */
+  async listAllByCreator(siteId: string, createdBy: string): Promise<GalleryPhoto[]> {
+    const qs = await this.getDb()
+      .collection(this.collection)
+      .where('siteId', '==', siteId)
+      .where('createdBy', '==', createdBy)
+      .get();
+    return qs.docs.map((d) => ({ id: d.id, ...d.data() } as GalleryPhoto));
   }
 
   async listByAnniversary(anniversaryId: string): Promise<GalleryPhoto[]> {
