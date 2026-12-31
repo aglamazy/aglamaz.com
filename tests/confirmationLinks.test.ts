@@ -32,9 +32,9 @@ async function main() {
     await assert.rejects(repository.verifySignupRequest('invented', 'user-1'), ConfirmationLinkTooOldError);
     assert.equal((await ref.get()).data()!.status, 'pending_verification', 'nothing is completed');
   }
-  for (const rest of [{}, { expiresAt: null }]) {
+  for (const rest of [{}, { expiresAt: null }, { expiresAt: '2099-01-01' }, { expiresAt: {} }]) {
     await storeRequest(rest);
-    assert.equal((await repository.verifySignupRequest('invented')).firstName, 'Dana', 'no end time');
+    await assert.rejects(repository.verifySignupRequest('invented'), ConfirmationLinkTooOldError, `end time ${JSON.stringify(rest)}`);
   }
 
   // Once only: a completed request is not found again, before its end too.

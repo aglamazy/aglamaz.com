@@ -483,9 +483,9 @@ export class FamilyRepository {
       const requestDoc = querySnapshot.docs[0];
       const request = requestDoc.data() as SignupRequest;
 
-      // Stored as a Date, read back as a Timestamp
+      // Stored as a Date, read back as a Timestamp. Every request with a link has one.
       const end: unknown = request.expiresAt;
-      if (this.isTimestamp(end) && end.toMillis() <= Date.now()) {
+      if (!this.isTimestamp(end) || end.toMillis() <= Date.now()) {
         throw new ConfirmationLinkTooOldError();
       }
 
