@@ -1,3 +1,4 @@
+import { storedLocale, unsupportedLocaleResponse } from '@/utils/storedLocale';
 import { getBaseUrlForSite } from '@/utils/serverUrls';
 import { after } from 'next/server';
 import { withMemberGuard } from '@/lib/withMemberGuard';
@@ -6,6 +7,8 @@ import { MemberRepository } from '@/repositories/MemberRepository';
 import { GuardContext } from '@/app/api/types';
 import { TranslationService } from '@/services/TranslationService';
 import { normalizeLang } from '@/services/LocalizationService';
+import { DEFAULT_LOCALE } from '@/i18n';
+import { toSupportedLocale } from '@/shared/i18n/appLocale';
 import type { IBlogPost, LocalizedBlogPost } from '@/entities/BlogPost';
 import { localizeBlogPost } from '@/utils/blogLocales';
 import { extractFirstImageUrl } from '@/utils/extractFirstImageUrl';
@@ -51,8 +54,8 @@ function shouldRequestBlogTranslation(post: IBlogPost, lang: string | undefined)
 }
 
 async function maybeEnqueueTranslation(post: IBlogPost, lang: string | undefined, repo: BlogRepository) {
-  if (!lang) return;
-  const normalized = lang.toLowerCase();
+  const normalized = toSupportedLocale(lang);
+  if (!normalized) return;
   if (!shouldRequestBlogTranslation(post, normalized)) return;
 
   const locales = post.locales || {};
@@ -62,8 +65,6 @@ async function maybeEnqueueTranslation(post: IBlogPost, lang: string | undefined
   if (!sourceEntry?.title || !sourceEntry?.content) {
     return;
   }
-
-  const base = normalizeLang(normalized) || normalized;
 
   try {
     await repo.markTranslationRequested(post.id, normalized);
@@ -88,7 +89,7 @@ async function maybeEnqueueTranslation(post: IBlogPost, lang: string | undefined
         title: sourceEntry.title || '',
         content: sourceEntry.content || '',
         from: normalizeLang(primary) || primary,
-        to: base,
+        to: normalized,
       });
       await repo.addTranslation(post.id, normalized, {
         title: res.title,
@@ -191,7 +192,8 @@ const postHandler = async (request: Request, context: GuardContext & { params: P
     }
     const accept = request.headers.get('accept-language');
     const headerLang = parseLocaleInput(accept);
-    const primaryLocale = (parseLocaleInput(lang) || headerLang || DEFAULT_LANG).toLowerCase();
+    // A language the caller names must be one of ours; the browser's header only helps if it is one.
+    const primaryLocale = storedLocale(parseLocaleInput(lang) ?? toSupportedLocale(headerLang) ?? DEFAULT_LOCALE);
     // Default 'html' if client omits the field — keeps the legacy posting flow working unchanged.
     const normalizedFormat: 'md' | 'html' = contentFormat === 'md' ? 'md' : 'html';
     // A client may only ever ask to be downgraded to 'draft' - repo.create()'s own
@@ -239,6 +241,8 @@ const postHandler = async (request: Request, context: GuardContext & { params: P
     const localized = localize(post, primaryLocale);
     return Response.json({ post, localized: localized.localized }, { status: 201 });
   } catch (error) {
+    const unsupported = unsupportedLocaleResponse(error);
+    if (unsupported) return unsupported;
     console.error(error);
     return Response.json({ error: 'Failed to create post' }, { status: 500 });
   }
@@ -305,7 +309,7 @@ const putHandler = async (request: Request, context: GuardContext & { params: Pr
     }
 
     const targetLocale = parseLocaleInput(lang) || existing.primaryLocale;
-    const normalizedLocale = targetLocale.toLowerCase();
+    const normalizedLocale = storedLocale(targetLocale);
     const localePayload: Record<string, unknown> = {};
     if (title !== undefined) {
       localePayload.title = title;
@@ -351,6 +355,8 @@ const putHandler = async (request: Request, context: GuardContext & { params: Pr
 
     return Response.json({ post: updated, localized: localized?.localized });
   } catch (error) {
+    const unsupported = unsupportedLocaleResponse(error);
+    if (unsupported) return unsupported;
     console.error(error);
     return Response.json({ error: 'Failed to update post' }, { status: 500 });
   }

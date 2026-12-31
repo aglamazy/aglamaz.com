@@ -1,3 +1,4 @@
+import { storedLocale, unsupportedLocaleResponse } from '@/utils/storedLocale';
 import { getBaseUrlForSite } from '@/utils/serverUrls';
 import { withMemberGuard } from '@/lib/withMemberGuard';
 import { GalleryPhotoRepository } from '@/repositories/GalleryPhotoRepository';
@@ -84,6 +85,7 @@ const putHandler = async (request: Request, context: GuardContext & { params: Pr
     if (!locale || typeof locale !== 'string') {
       return Response.json({ error: 'locale is required' }, { status: 400 });
     }
+    storedLocale(locale);
 
     // Optional: caller sends the full post-edit arrays (e.g. after removing one
     // image while reviewing) — validate shape before writing.
@@ -180,6 +182,8 @@ const putHandler = async (request: Request, context: GuardContext & { params: Pr
 
     return Response.json({ success: true });
   } catch (error) {
+    const unsupported = unsupportedLocaleResponse(error);
+    if (unsupported) return unsupported;
     console.error('[photos/photoId] PUT error:', error);
     return Response.json(
       { error: 'Failed to update photo' },

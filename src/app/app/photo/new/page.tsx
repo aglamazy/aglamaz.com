@@ -1,5 +1,6 @@
 'use client';
 
+import { refusedLanguageText } from '@/utils/saveError';
 import { useRouter } from 'next/navigation';
 import { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -171,7 +172,7 @@ export default function NewPhotoPage() {
       router.back();
     } catch (err) {
       console.error('Upload failed:', err);
-      setError((err as Error).message || t('uploadFailed') || 'Upload failed');
+      setError(refusedLanguageText(err, t) || (err as Error).message || t('uploadFailed') || 'Upload failed');
       setSaving(false);
       setUploading(false);
     }

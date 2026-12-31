@@ -7,7 +7,7 @@ import { LogOut, Users, MessageCircle, Home as HomeIcon, BookOpen, User, LayoutD
 import { useRouter, usePathname } from 'next/navigation';
 import { IUser } from "@/entities/User";
 import { IMember } from "@/entities/Member";
-import { ISite } from "@/entities/Site";
+import { PublicSite } from "@/entities/Site";
 import { useLoginModalStore } from '@/store/LoginModalStore';
 import { useEditUserModalStore } from '@/store/EditUserModalStore';
 import { getPlatformName } from '@/utils/platformName';
@@ -19,7 +19,7 @@ interface HeaderProps {
   user?: IUser;
   member?: IMember;
   onLogout?: () => void;
-  siteInfo: ISite;
+  siteInfo: PublicSite;
 }
 
 export default function Header({ user, member, onLogout, siteInfo }: HeaderProps) {

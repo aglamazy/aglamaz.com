@@ -88,3 +88,33 @@ export interface ISite {
   // Storage structure (for accessing other locales and metadata)
   locales?: Record<string, SiteLocaleContent>;
 }
+
+/** Every field of the site's record, decided once: does the browser get it? A new field needs its own line here. */
+export const SITE_FIELD_IS_PUBLIC = {
+  id: true,
+  name: true,
+  aboutFamily: true,
+  platformName: true,
+  isDemo: true,
+  defaultLocale: true,
+  calendarSystems: true,
+  defaultCalendarSystem: true,
+  ownerUid: false,
+  createdAt: false,
+  updatedAt: false,
+  blogAutogenEnabled: false,
+  sendSettings: false,
+  locales: false,
+} as const satisfies Record<keyof ISite, boolean>;
+
+type PublicSiteField = { [F in keyof typeof SITE_FIELD_IS_PUBLIC]: (typeof SITE_FIELD_IS_PUBLIC)[F] extends true ? F : never }[keyof typeof SITE_FIELD_IS_PUBLIC];
+
+/** The site as the browser gets it. */
+export type PublicSite = Pick<ISite, PublicSiteField>;
+
+/** The one way from the site's record to the browser. */
+export function toPublicSite(site: ISite | null | undefined): PublicSite | null {
+  if (!site) return null;
+  const isPublic: Record<string, boolean> = SITE_FIELD_IS_PUBLIC;
+  return Object.fromEntries(Object.entries(site).filter(([field]) => isPublic[field] === true)) as PublicSite;
+}

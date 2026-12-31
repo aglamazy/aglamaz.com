@@ -1,3 +1,4 @@
+import { unsupportedLocaleResponse } from '@/utils/storedLocale';
 import { mailErrorText } from '@/utils/mailLog';
 import { withMemberGuard } from '@/lib/withMemberGuard';
 import { AnniversaryRepository } from '@/repositories/AnniversaryRepository';
@@ -132,6 +133,8 @@ const putHandler = async (request: Request, context: GuardContext & { params: Pr
 
     return Response.json({ event: updated });
   } catch (error) {
+    const unsupported = unsupportedLocaleResponse(error);
+    if (unsupported) return unsupported;
     console.error(error);
     return Response.json({ error: 'Failed to update event' }, { status: 500 });
   }

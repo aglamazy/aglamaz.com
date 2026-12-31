@@ -4,6 +4,7 @@ import PublicLayoutShell from '@/components/PublicLayoutShell';
 import I18nProvider from '@/components/I18nProvider';
 import I18nGate from '@/components/I18nGate';
 import { fetchSiteInfo } from '@/firebase/admin';
+import { toPublicSite } from '@/entities/Site';
 import { resolveSiteId } from '@/utils/resolveSiteId';
 import { getPlatformName } from '@/utils/platformName';
 import { headers } from 'next/headers';
@@ -60,7 +61,7 @@ export default async function PublicLayout({ children, params }: LocaleLayoutPro
   let siteInfo = null;
   try {
     const siteId = await resolveSiteId();
-    siteInfo = siteId ? await fetchSiteInfo(siteId, locale) : null;
+    siteInfo = toPublicSite(siteId ? await fetchSiteInfo(siteId, locale) : null);
     if (process.env.NODE_ENV !== 'production' && siteInfo) {
       // Validate that siteInfo is serializable (locales should be removed by repository)
       assertSerializableDev(siteInfo, 'siteInfo');

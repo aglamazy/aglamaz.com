@@ -1,3 +1,4 @@
+import { storedLocale, unsupportedLocaleResponse } from '@/utils/storedLocale';
 import { getBaseUrlForSite } from '@/utils/serverUrls';
 import { withMemberGuard } from '@/lib/withMemberGuard';
 import { GalleryPhotoRepository } from '@/repositories/GalleryPhotoRepository';
@@ -45,6 +46,7 @@ const postHandler = async (request: Request, context: GuardContext) => {
     if (!locale || typeof locale !== 'string') {
       return Response.json({ error: 'locale is required' }, { status: 400 });
     }
+    storedLocale(locale); // refused before the pictures are read
 
     // Validate image URLs
     if (hasImages) {
@@ -120,6 +122,8 @@ const postHandler = async (request: Request, context: GuardContext) => {
 
     return Response.json({ photo }, { status: 201 });
   } catch (error) {
+    const unsupported = unsupportedLocaleResponse(error);
+    if (unsupported) return unsupported;
     console.error('[photos] POST error:', error);
     return Response.json(
       { error: 'Failed to create photo' },

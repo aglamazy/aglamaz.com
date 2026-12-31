@@ -1,3 +1,4 @@
+import { unsupportedLocaleResponse } from '@/utils/storedLocale';
 import { getBaseUrlForSite } from '@/utils/serverUrls';
 import { withMemberGuard } from '@/lib/withMemberGuard';
 import { BlessingPageRepository } from '@/repositories/BlessingPageRepository';
@@ -131,6 +132,8 @@ const postHandler = async (request: Request, context: GuardContext & { params: P
 
     return Response.json({ blessing }, { status: 201 });
   } catch (error) {
+    const unsupported = unsupportedLocaleResponse(error);
+    if (unsupported) return unsupported;
     console.error(error);
     return Response.json({ error: 'Failed to create blessing' }, { status: 500 });
   }

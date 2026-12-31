@@ -1,3 +1,4 @@
+import { storedLocale } from '@/utils/storedLocale';
 import { getFirestore, Timestamp, type Firestore } from 'firebase-admin/firestore';
 import { initAdmin } from '@/firebase/admin';
 import { LocalizableDocument } from '@/services/LocalizationService';
@@ -49,6 +50,7 @@ export class GalleryPhotoRepository {
       throw new Error('At least one image or video is required');
     }
 
+    const locale = storedLocale(data.locale);
     const now = Timestamp.now();
 
     // Build localized description structure (nested object for add(), not dot notation)
@@ -63,7 +65,7 @@ export class GalleryPhotoRepository {
       deletedAt: null,
       ...(hasVideos ? { videos: data.videos } : {}),
       locales: {
-        [data.locale]: {
+        [locale]: {
           description: data.description,
           description$meta: {
             source: 'manual',
@@ -176,7 +178,7 @@ export class GalleryPhotoRepository {
     if (!updates.locale) {
       throw new Error('locale is required for update');
     }
-    const locale = updates.locale;
+    const locale = storedLocale(updates.locale);
     const data: any = {};
 
     // Handle localized description field

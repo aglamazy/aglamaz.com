@@ -227,6 +227,7 @@
   "createYourFamilySite": "أنشئ موقع عائلتك واستمتع بـ:",
   "loading": "جارٍ التحميل...",
   "allRightsReserved": "جميع الحقوق محفوظة.",
+  "unsupportedLanguage": "لا يمكن حفظ النص باللغة المختارة. اختر إحدى لغات الموقع ثم احفظ مرة أخرى.",
   "changeLanguage": "تغيير اللغة",
   "userMenu": "قائمة المستخدم",
   "openMainMenu": "فتح القائمة الرئيسية",

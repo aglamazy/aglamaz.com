@@ -14,6 +14,17 @@ export interface ApiRequestOptions extends Omit<RequestInit, 'body'> {
   queryParams?: Record<string, string | undefined>;
 }
 
+/** A refusal of the server; code is the server's own word for it, where it gives one. */
+export class ApiError extends Error {
+  constructor(readonly status: number, statusText: string, readonly code?: string) {
+    super(`HTTP ${status} ${statusText}`);
+    this.name = 'ApiError';
+  }
+}
+
+/** The answer to a text in a language the site does not have. */
+export const UNSUPPORTED_LANGUAGE = 'unsupported_language';
+
 const AUTH_RE = /^\/api\/auth\/(refresh|login|logout)(?:$|\?)/;
 
 function joinUrl(baseUrl: string, path: string): string {
@@ -61,7 +72,10 @@ export function createApiClient(options: ApiClientOptions) {
       if (!AUTH_RE.test(path)) await options.onAuthFailure();
       throw new Error('Unauthorized (api)');
     }
-    if (!response.ok) throw new Error(`HTTP ${response.status} ${response.statusText}`);
+    if (!response.ok) {
+      const refusal = await response.json().catch(() => null) as { code?: unknown } | null;
+      throw new ApiError(response.status, response.statusText, typeof refusal?.code === 'string' ? refusal.code : undefined);
+    }
     return responseBody<T>(response);
   }
 

@@ -1,6 +1,6 @@
 import { isSupportedLocale, type SupportedLocale } from './locales';
 
-/** The app's own language when neither the person nor the phone names one of ours. Not the website's DEFAULT_LOCALE. */
+/** The app's own language when neither the person nor the phone names one of ours. */
 export const APP_FALLBACK_LOCALE: SupportedLocale = 'he';
 
 const RTL_LOCALES: ReadonlySet<string> = new Set<SupportedLocale>(['he', 'ar']);

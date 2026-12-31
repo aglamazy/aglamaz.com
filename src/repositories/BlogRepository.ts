@@ -1,6 +1,7 @@
 import { FieldValue, getFirestore, Timestamp } from 'firebase-admin/firestore';
 import crypto from 'crypto';
 import { initAdmin } from '../firebase/admin';
+import { storedLocale } from '@/utils/storedLocale';
 import type {
   BlogPostLocale,
   BlogPostLocaleUpsertPayload,
@@ -49,7 +50,7 @@ export class BlogRepository {
     payload: BlogPostLocaleUpsertPayload,
     timestamp: Timestamp,
   ): BlogPostLocale {
-    const normalized = locale.toLowerCase();
+    const normalized = storedLocale(locale);
     const meta = this.createFieldMeta(normalized, payload, timestamp);
     const snapshot: BlogPostLocale = {};
     if (payload.title !== undefined) {
@@ -76,7 +77,7 @@ export class BlogRepository {
     payload: BlogPostLocaleUpsertPayload,
     timestamp: Timestamp,
   ): Record<string, unknown> {
-    const normalized = locale.toLowerCase();
+    const normalized = storedLocale(locale);
     const update: Record<string, unknown> = {};
     const meta = this.createFieldMeta(normalized, payload, timestamp);
     const prefix = `locales.${normalized}`;
@@ -168,7 +169,7 @@ export class BlogRepository {
     const db = this.getDb();
     const ref = db.collection(this.collection).doc();
     const now = Timestamp.now();
-    const localeKey = post.primaryLocale.toLowerCase();
+    const localeKey = storedLocale(post.primaryLocale);
     const localeSnapshot = this.makeLocaleSnapshot(localeKey, post.localeContent, now);
     const contentFormat: IBlogPost['contentFormat'] = post.contentFormat === 'md' ? 'md' : 'html';
     const status: IBlogPost['status'] = post.status ?? 'published';
@@ -243,11 +244,12 @@ export class BlogRepository {
   }
 
   async markTranslationRequested(id: string, lang: string): Promise<void> {
+    const locale = storedLocale(lang);
     const db = this.getDb();
     const ref = db.collection(this.collection).doc(id);
     // See the .update() note in upsertLocale above - same dotted-key bug.
     await ref.update({
-      [`translationMeta.requested.${lang}`]: Timestamp.now(),
+      [`translationMeta.requested.${locale}`]: Timestamp.now(),
       'translationMeta.attempts': FieldValue.increment(1),
     });
   }

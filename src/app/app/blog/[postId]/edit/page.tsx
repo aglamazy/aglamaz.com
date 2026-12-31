@@ -1,5 +1,6 @@
 'use client';
 
+import { refusedLanguageText } from '@/utils/saveError';
 import { useEffect, useMemo, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { useTranslation } from 'react-i18next';
@@ -40,6 +41,7 @@ export default function EditPostPage() {
   const [deleting, setDeleting] = useState(false);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [saveError, setSaveError] = useState<string | null>(null); // shown in the form, which keeps the text
   const [submittingReview, setSubmittingReview] = useState(false);
   const [submittedReview, setSubmittedReview] = useState(false);
 
@@ -100,6 +102,7 @@ export default function EditPostPage() {
     event.preventDefault();
     if (!post) return;
     setSaving(true);
+    setSaveError(null);
     try {
       await apiFetch(ApiRoute.SITE_BLOG, {
         method: 'PUT',
@@ -116,7 +119,7 @@ export default function EditPostPage() {
       router.push('/app/blog');
     } catch (err) {
       console.error('[blog-edit] failed to save post', err);
-      setError(t('failedToSaveBlogPost') as string);
+      setSaveError(refusedLanguageText(err, t) ?? (t('failedToSaveBlogPost') as string));
     } finally {
       setSaving(false);
     }
@@ -180,6 +183,7 @@ export default function EditPostPage() {
       </CardHeader>
       <CardContent>
         <form onSubmit={handleSubmit} className="space-y-4">
+          {saveError ? <div className="text-red-600 text-sm">{saveError}</div> : null}
           <input
             value={draftTitle}
             onChange={(event) => setDraftTitle(event.target.value)}

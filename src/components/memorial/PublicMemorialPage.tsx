@@ -1,5 +1,7 @@
 'use client';
 
+import { ApiError } from '@/shared/api/client';
+import { refusedLanguageText } from '@/utils/saveError';
 import { OUTSIDER_LIMITS } from '@/constants/outsiderLimits';
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
@@ -63,7 +65,8 @@ export default function PublicMemorialPage({ blessingPage, event, blessings: ini
         }),
       });
       if (!res.ok) {
-        throw new Error(`HTTP ${res.status}`);
+        const refusal = await res.json().catch(() => null);
+        throw new ApiError(res.status, res.statusText, refusal?.code);
       }
       const data = await res.json();
       if (data.blessing) {
@@ -77,7 +80,7 @@ export default function PublicMemorialPage({ blessingPage, event, blessings: ini
       setJustSubmitted(true);
     } catch (err) {
       console.error('Failed to submit public blessing:', err);
-      setSubmitError(t('errorOccurred'));
+      setSubmitError(refusedLanguageText(err, t) ?? t('errorOccurred'));
     } finally {
       setSubmitting(false);
     }

@@ -1,3 +1,4 @@
+import { unsupportedLocaleResponse } from '@/utils/storedLocale';
 import { BlessingPageRepository } from '@/repositories/BlessingPageRepository';
 import { BlessingRepository } from '@/repositories/BlessingRepository';
 import { adminNotificationService } from '@/services/AdminNotificationService';
@@ -149,6 +150,8 @@ export const POST = async (
 
     return Response.json({ blessing }, { status: 201 });
   } catch (error) {
+    const unsupported = unsupportedLocaleResponse(error);
+    if (unsupported) return unsupported;
     console.error(error);
     return Response.json({ error: 'Failed to create blessing' }, { status: 500 });
   }

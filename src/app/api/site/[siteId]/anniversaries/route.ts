@@ -1,3 +1,4 @@
+import { unsupportedLocaleResponse } from '@/utils/storedLocale';
 import { mailErrorText } from '@/utils/mailLog';
 import { withMemberGuard } from '@/lib/withMemberGuard';
 import { withReadableGuard } from '@/lib/withReadableGuard';
@@ -115,6 +116,8 @@ const postHandler = async (request: Request, context: GuardContext) => {
 
     return Response.json({ event: { ...event, originalOccurrenceId: originalOccurrence.id } }, { status: 201 });
   } catch (error) {
+    const unsupported = unsupportedLocaleResponse(error);
+    if (unsupported) return unsupported;
     console.error(error);
     return Response.json({ error: 'Failed to create event' }, { status: 500 });
   }

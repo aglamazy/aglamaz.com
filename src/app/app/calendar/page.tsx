@@ -1,6 +1,7 @@
 'use client';
 export const dynamic = 'force-dynamic';
 
+import { refusedLanguageText } from '@/utils/saveError';
 import { useEffect, useRef, useState, ChangeEvent } from 'react';
 import Modal from '@/components/ui/Modal';
 import ConfirmDialog from '@/components/ui/ConfirmDialog';
@@ -362,7 +363,7 @@ export default function AnniversariesPage() {
       setImageSrc('');
       fetchEvents(selectedDate.getFullYear(), selectedDate.getMonth());
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to save');
+      setError(refusedLanguageText(err, t) ?? (err instanceof Error ? err.message : 'Failed to save'));
     } finally {
       setSaving(false);
     }

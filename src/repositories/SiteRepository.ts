@@ -4,6 +4,10 @@ import nextI18NextConfig from '../../next-i18next.config.js';
 import { initAdmin } from '@/firebase/admin';
 import { TranslationService } from '@/services/TranslationService';
 import { saveLocalizedContent } from '@/services/LocalizationService';
+import { DEFAULT_LOCALE } from '@/i18n';
+import { toSupportedLocale } from '@/shared/i18n/appLocale';
+import { isSupportedLocale } from '@/shared/i18n/locales';
+import { storedLocale } from '@/utils/storedLocale';
 import { SEND_TYPES, type ISite, type SendType } from '@/entities/Site';
 import {
   getDefaultCalendarSystem,
@@ -110,7 +114,7 @@ export class SiteRepository {
   }
 
   async create(params: CreateSiteParams): Promise<ISite> {
-    const { ownerUid, name, locale, aboutFamily = '', platformName = '', country, timezone, isDemo } = params;
+    const { ownerUid, name, aboutFamily = '', platformName = '', country, timezone, isDemo } = params;
     // ownerUid may be legitimately empty at creation time (famcircle#97's admin-provisioned
     // flow: the owner has no Firebase Auth account yet when the site is created, only an
     // invite). The admin dashboard already has a "missing admin email" banner + the
@@ -119,9 +123,10 @@ export class SiteRepository {
     if (!name) {
       throw new Error('name is required');
     }
-    if (!locale) {
+    if (!params.locale) {
       throw new Error('locale is required');
     }
+    const locale = storedLocale(params.locale);
 
     const db = this.getDb();
     const now = Timestamp.now();
@@ -173,9 +178,11 @@ export class SiteRepository {
     return this.getDb().collection('domainMappings').doc(domain);
   }
 
-  async get(siteId: string, locale?: string | null, opts?: GetOptions): Promise<ISite | null> {
+  /** With a language, the site in that language; one the site does not have counts as the default one. */
+  async get(siteId: string, requestedLocale?: string | null, opts?: GetOptions): Promise<ISite | null> {
+    const locale = requestedLocale ? toSupportedLocale(requestedLocale) ?? DEFAULT_LOCALE : undefined;
     const fetcher = async () => {
-      let site = await this.fetchSite(siteId, locale ?? undefined);
+      let site = await this.fetchSite(siteId, locale);
       if (!site) return null;
 
       // If locale is specified, flatten the localized content to top-level
@@ -243,7 +250,8 @@ export class SiteRepository {
   }
 
   async updateSiteContent(params: UpdateSiteContentParams): Promise<void> {
-    const { siteId, locale, name, aboutFamily, platformName, requestTranslations, supportedLocales } = params;
+    const { siteId, name, aboutFamily, platformName, requestTranslations, supportedLocales } = params;
+    const locale = storedLocale(params.locale);
     const docRef = this.siteDocRef(siteId);
     const snap = await docRef.get();
     if (!snap.exists) {
@@ -269,7 +277,7 @@ export class SiteRepository {
 
     if (requestTranslations && TranslationService.isEnabled() && localeTargetsSource.length) {
       const targets: string[] = [];
-      for (const targetLocale of localeTargetsSource) {
+      for (const targetLocale of localeTargetsSource.filter(isSupportedLocale)) {
         if (targetLocale === locale) continue; // Skip the locale we just updated
         if (nextSite.locales?.[targetLocale]) continue; // Skip if already exists
         targets.push(targetLocale);
@@ -287,7 +295,8 @@ export class SiteRepository {
   }
 
   async updateAbout(params: UpdateAboutParams): Promise<{ aboutTranslations: Record<string, string> }> {
-    const { siteId, aboutFamily, sourceLang, supportedLocales, calendarSystems, defaultCalendarSystem } = params;
+    const { siteId, aboutFamily, supportedLocales, calendarSystems, defaultCalendarSystem } = params;
+    const sourceLang = storedLocale(params.sourceLang);
     const docRef = this.siteDocRef(siteId);
     const snap = await docRef.get();
     if (!snap.exists) {
@@ -341,7 +350,7 @@ export class SiteRepository {
 
     // Translate to other locales if enabled
     if (TranslationService.isEnabled() && trimmed) {
-      for (const locale of localeList) {
+      for (const locale of localeList.filter(isSupportedLocale)) {
         if (locale === sourceLang) continue;
 
         try {

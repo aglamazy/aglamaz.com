@@ -13,11 +13,11 @@ import { useUserStore } from '@/store/UserStore';
 import { useMemberStore } from '@/store/MemberStore';
 import { useRouter } from 'next/navigation';
 import { landingPage } from '@/app/settings';
-import type { ISite } from '@/entities/Site';
+import type { PublicSite } from '@/entities/Site';
 import styles from './PublicLayoutShell.module.css';
 
 interface PublicLayoutShellProps {
-  siteInfo: ISite | null;
+  siteInfo: PublicSite | null;
   children: React.ReactNode;
   locale: string;
   resolvedLocale?: string;

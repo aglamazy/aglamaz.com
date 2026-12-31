@@ -1,3 +1,4 @@
+import { unsupportedLocaleResponse } from '@/utils/storedLocale';
 import { NextRequest, NextResponse } from 'next/server';
 import { verifyAccessToken } from '@/auth/service';
 import { ACCESS_TOKEN } from '@/auth/cookies';
@@ -118,6 +119,8 @@ const postHandler = async (request: Request, context: GuardContext) => {
 
     return Response.json({ success: true });
   } catch (error) {
+    const unsupported = unsupportedLocaleResponse(error);
+    if (unsupported) return unsupported;
     console.error('[site-description] POST error:', error);
     return Response.json(
       { error: 'Failed to save site info' },

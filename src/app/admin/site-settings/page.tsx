@@ -1,9 +1,9 @@
 'use client';
+import { refusedLanguageText } from '@/utils/saveError';
 import React, { useEffect, useState } from 'react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Settings, Save } from 'lucide-react';
 import { useSiteStore } from '@/store/SiteStore';
-import type { ISite } from '@/entities/Site';
 import { apiFetch } from '@/utils/apiFetch';
 import { ApiRoute } from '@/entities/Routes';
 import { useTranslation } from 'react-i18next';
@@ -18,7 +18,7 @@ const CALENDAR_SYSTEM_LABEL_KEYS: Record<CalendarSystem, string> = {
 
 export default function SiteSettingsPage() {
   const { t } = useTranslation();
-  const site = useSiteStore((state) => state.siteInfo) as ISite | null;
+  const site = useSiteStore((state) => state.siteInfo);
   const [aboutFamily, setAboutFamily] = useState('');
   const [sourceLang, setSourceLang] = useState('he');
   const [defaultLocale, setDefaultLocale] = useState('he');
@@ -104,7 +104,7 @@ export default function SiteSettingsPage() {
       setTimeout(() => setSuccessMessage(''), 3000);
     } catch (err) {
       console.error('Failed to save settings', err);
-      setError(t('failedToSaveSettings'));
+      setError(refusedLanguageText(err, t) ?? t('failedToSaveSettings'));
     } finally {
       setSaving(false);
     }

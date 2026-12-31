@@ -1,5 +1,6 @@
 "use client";
 
+import { refusedLanguageText } from '@/utils/saveError';
 import { useState, useEffect } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -138,7 +139,7 @@ export default function SiteDescriptionEditor() {
       setSaved(true);
       setTimeout(() => setSaved(false), 3000);
     } catch (err) {
-      setError((err as Error).message);
+      setError(refusedLanguageText(err, t) ?? (err as Error).message);
     } finally {
       setSaving(false);
     }

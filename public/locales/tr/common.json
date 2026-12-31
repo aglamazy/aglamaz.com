@@ -274,6 +274,7 @@
   "createYourFamilySite": "Aile sitenizi oluşturun ve şunlardan yararlanın:",
   "loading": "Yükleniyor...",
   "allRightsReserved": "Tüm hakları saklıdır.",
+  "unsupportedLanguage": "Metin seçilen dilde kaydedilemiyor. Sitenin dillerinden birini seçip yeniden kaydedin.",
   "changeLanguage": "Dili değiştir",
   "userMenu": "Kullanıcı menüsü",
   "openMainMenu": "Ana menüyü aç",
