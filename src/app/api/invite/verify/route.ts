@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { FamilyRepository } from '@/repositories/FamilyRepository';
+import { ConfirmationLinkTooOldError, FamilyRepository } from '@/repositories/FamilyRepository';
 import { adminAuth, initAdmin } from '@/firebase/admin';
 import { signAccessToken, signRefreshToken } from '@/auth/service';
 import { setAuthCookies } from '@/auth/cookies';
@@ -35,6 +35,9 @@ export async function POST(request: Request) {
     try {
       pendingRequest = await repository.verifySignupRequest(verificationToken);
     } catch (error) {
+      if (error instanceof ConfirmationLinkTooOldError) {
+        return NextResponse.json({ error: error.message, code: 'invite/link-too-old' }, { status: 410 });
+      }
       console.warn('[invite][verify] token reuse or invalid', {
         inviteToken,
         verificationToken,
@@ -70,6 +73,9 @@ export async function POST(request: Request) {
       verifiedRequest = await repository.verifySignupRequest(verificationToken, pendingRequest.userId);
       await repository.updateSignupRequestEmailVerified(verifiedRequest.id);
     } catch (error) {
+      if (error instanceof ConfirmationLinkTooOldError) {
+        return NextResponse.json({ error: error.message, code: 'invite/link-too-old' }, { status: 410 });
+      }
       console.warn('[invite][verify] token consumed before completion', {
         inviteToken,
         verificationToken,

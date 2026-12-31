@@ -10,6 +10,7 @@ import * as account from '../src/services/AccountMailTemplates';
 import * as family from '../src/services/FamilyMailTemplates';
 import { renderFamCircleMail, toAgentsMailInput, type FamCircleMailInput } from '../src/services/AgentsMailRenderer';
 import * as outsiderInput from '../src/lib/outsiderInput';
+import * as confirmationLink from '../src/constants/confirmationLink';
 import { OUTSIDER_LIMITS } from '../src/constants/outsiderLimits';
 import { BlogRepository } from '../src/repositories/BlogRepository';
 
@@ -111,6 +112,7 @@ function harness(file: string, modules: Record<string, unknown>, env: Record<str
       if (name === '@/services/AccountMailTemplates') return account;
       if (name === '@/services/FamilyMailTemplates') return family;
       if (name === '@/lib/outsiderInput') return outsiderInput;
+      if (name === '@/constants/confirmationLink') return confirmationLink;
       throw new Error(`Unexpected dependency: ${name}`);
     },
   });

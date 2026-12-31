@@ -3,6 +3,7 @@ import { FamilyRepository } from '../../../../repositories/FamilyRepository';
 import { buildSignupVerificationEmail, mailSenderAddress, resolveAccountMailLocale } from '@/services/AccountMailTemplates';
 import { SiteRepository } from '@/repositories/SiteRepository';
 import { resolveDigestSiteName } from '@/services/DigestTemplateService';
+import { CONFIRMATION_LINK_HOURS } from '@/constants/confirmationLink';
 import { readOutsiderInput } from '@/lib/outsiderInput';
 import { emailService } from '@/services/EmailService';
 import { getBaseUrlForSite, getUrl, AppRoute } from '@/utils/serverUrls';
@@ -39,7 +40,7 @@ export async function POST(request: NextRequest) {
 
     // Standard flow: create verification token and send email
     const verificationToken = crypto.randomUUID();
-    const expiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000); // 24 hours
+    const expiresAt = new Date(Date.now() + CONFIRMATION_LINK_HOURS * 60 * 60 * 1000);
 
     await familyRepository.createSignupRequest({
       firstName,
