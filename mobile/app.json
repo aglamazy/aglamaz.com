@@ -3,12 +3,13 @@
     "name": "FamCircle",
     "slug": "famcircle",
     "scheme": "famcircle",
-    "version": "0.1.0",
+    "version": "0.2.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
     "android": {
       "package": "com.aglamaz.famcircle",
+      "versionCode": 2,
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#454F3B"
