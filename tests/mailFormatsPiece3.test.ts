@@ -13,24 +13,23 @@ import * as outsiderInput from '../src/lib/outsiderInput';
 import * as confirmationLink from '../src/constants/confirmationLink';
 import { OUTSIDER_LIMITS } from '../src/constants/outsiderLimits';
 import { BlogRepository } from '../src/repositories/BlogRepository';
+import { BROKEN, noTagOrLink, noTrace, staysText, TYPED as unsafe } from './helpers/typedLink';
 
 const base = { to: 'member@example.test', siteName: 'Example Family', siteBaseUrl: 'https://family.example.test' };
-const unsafe = '<b>x</b>';
 const from = 'sender@example.test';
 const link = `${base.siteBaseUrl}/confirm/sample`;
 let variants = 0;
 function verify(input: FamCircleMailInput) {
   assert.deepEqual(checkMail(toAgentsMailInput(input)), []);
   const rendered = renderFamCircleMail(input);
-  assert.ok(!rendered.html.includes(unsafe), 'submitted markup must not become a tag');
+  noTagOrLink(rendered.html);
   const visible = rendered.html.replace(/<[^>]*>/g, '');
   if (input.content.quoted || input.content.contact?.name) {
-    assert.ok(visible.includes('&lt;b&gt;x&lt;/b&gt;'));
-    assert.ok(rendered.text.includes(unsafe));
+    staysText(rendered, BROKEN);
   }
   const { quoted, contact, ...ownWords } = input.content;
-  assert.ok(!JSON.stringify(ownWords).includes(unsafe), 'outsider text appears only in quoted/contact');
-  assert.ok(!input.subject.includes(unsafe));
+  noTrace(ownWords, 'outside quoted/contact');
+  noTrace(input.subject, 'in the subject');
   assert.match(rendered.html, new RegExp(`dir="${input.locale === 'he' || input.locale === 'ar' ? 'rtl' : 'ltr'}"`));
   assert.ok(input.content.footer.includes(input.siteName));
   if (input.siteName !== 'FamCircle') {
@@ -50,8 +49,8 @@ function templateTests() {
       assert.equal(input.state, undefined);
       assert.ok(input.content.notice?.includes(from));
       assert.ok(!input.content.notice?.includes('Example Sender'));
-      assert.ok(!JSON.stringify(input.content).includes(unsafe));
-      assert.ok(!result.text.includes(unsafe));
+      noTrace(input.content);
+      noTrace(result.text);
       for (const field of ['facts', 'items', 'quoted', 'contact']) assert.equal(input.content[field as keyof typeof input.content], undefined);
       if (input.siteName === 'FamCircle') {
         assert.equal(toAgentsMailInput(input).shape.brand.logoUrl, 'https://famcircle.org/mail/famcircle-tree.png');
@@ -167,7 +166,7 @@ async function signupTests() {
     assert.equal(result.sent[0].kind, 'signup-verification');
     assert.equal(result.sent[0].carrier, 'gmail');
     assert.equal(result.sent[0].lang, 'en');
-    assert.ok(!result.sent[0].text.includes(unsafe));
+    noTrace([result.sent[0].subject, result.sent[0].text]); noTagOrLink(result.sent[0].html);
     assert.ok(result.sent[0].text.includes(from));
   }
   assert.equal(foreign.sent[0].html, ordinary.sent[0].html);
@@ -205,7 +204,7 @@ async function inviteTests() {
   assert.equal(sent[0].kind, 'invite-verification');
   assert.equal(sent[0].carrier, 'gmail');
   assert.equal(sent[0].lang, 'tr');
-  assert.ok(!sent[0].text.includes(unsafe));
+  noTrace([sent[0].subject, sent[0].text]); noTagOrLink(sent[0].html);
   assert.ok(sent[0].text.includes(from));
   assert.ok(sent[0].text.includes(base.siteBaseUrl));
   assert.ok(!sent[0].text.includes('foreign.example.test'));
@@ -316,7 +315,7 @@ async function resetTests() {
       assert.equal(sent[0].kind, 'password-reset');
       assert.equal(sent[0].carrier, 'gmail');
       assert.equal(sent[0].lang, 'en');
-      assert.ok(!sent[0].text.includes(unsafe));
+      noTrace([sent[0].subject, sent[0].text]); noTagOrLink(sent[0].html);
       assert.ok(sent[0].html.includes('https://famcircle.org/mail/famcircle-tree.png'));
     } else assert.equal(sent.length, 0);
     for (const line of logs) assert.equal(line, '[mail] kind=password-reset error=Error');
@@ -389,8 +388,8 @@ async function adminTests() {
     assert.equal(message.lang, 'he');
     assert.equal(message.carrier, 'gmail');
     assert.equal(message.kind, 'admin-notification');
-    assert.ok(message.text.includes(unsafe));
-    assert.ok(!message.html.includes(unsafe));
+    staysText(message, BROKEN);
+    noTrace(message.subject, 'in the subject');
   }
   await service.notify('contact_form', { siteId: site.id, name: unsafe });
   assert.equal(sent.length, 4, 'a failed template must not send a JSON fallback');

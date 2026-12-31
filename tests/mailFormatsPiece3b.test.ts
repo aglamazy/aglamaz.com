@@ -25,6 +25,7 @@ import { digestSendRepository } from '../src/repositories/DigestSendRepository';
 import { notificationPreferencesRepository } from '../src/repositories/NotificationPreferencesRepository';
 import { SiteRepository } from '../src/repositories/SiteRepository';
 import { MemberRepository } from '../src/repositories/MemberRepository';
+import { noTrace, staysText, TYPED as unsafe } from './helpers/typedLink';
 import { digestEvent, digestOptions, digestPayload, digestPhoto, EMPTY, ORIGIN, picturesOf } from './helpers/digestFixture';
 
 // A key made for this run only, for the entry and counting links.
@@ -32,7 +33,6 @@ process.env.JWT_PRIVATE_KEY = generateKeyPairSync('rsa', { modulusLength: 2048 }
 
 const CADENCES = ['weekly', 'monthly'] as const;
 const LOCALES = ['he', 'en', 'tr', 'ar'];
-const unsafe = '<b>x</b>';
 const visible = (html: string) => html.replace(/<style>[\s\S]*?<\/style>/, '').replace(/<[^>]*>/g, '');
 const passes = (input: FamCircleMailInput) => assert.deepEqual(checkMail(toAgentsMailInput(input)), []);
 
@@ -102,9 +102,8 @@ function typedWordsStayText() {
       }),
     });
     const { subject, html, text } = buildDigestEmail(o);
-    assert.ok(!html.includes(unsafe), 'typed markup never becomes a tag');
-    assert.ok(visible(html).includes('&lt;b&gt;x&lt;/b&gt;') && text.includes(unsafe));
-    assert.ok(!subject.includes('x</b>'));
+    staysText({ html, text });
+    noTrace(subject, 'in the subject');
   }
 }
 

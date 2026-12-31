@@ -9,9 +9,9 @@ import {
 import { planInDaySends } from '../src/services/InDayReminderService';
 import { EmailService } from '../src/services/EmailService';
 import { ResendService } from '../src/services/ResendService';
+import { noTrace, staysText, TYPED as unsafe } from './helpers/typedLink';
 
 const base = { to: 'member@example.test', siteName: 'Example Family', siteBaseUrl: 'https://family.example.test' };
-const unsafe = '<b>x</b>';
 const date = new Date(2026, 11, 29);
 let cases = 0;
 function verify(input: FamCircleMailInput, rendered: { subject: string; html: string; text: string }, hasQuote: boolean) {
@@ -20,9 +20,7 @@ function verify(input: FamCircleMailInput, rendered: { subject: string; html: st
   assert.ok(input.content.headline.trim());
   assert.ok(input.content.button?.label.trim());
   assert.match(rendered.html, new RegExp(`dir="${input.locale === 'he' || input.locale === 'ar' ? 'rtl' : 'ltr'}"`));
-  assert.ok(!rendered.html.includes(unsafe), 'typed markup must never become a tag');
-  assert.ok(rendered.html.replace(/<[^>]*>/g, '').includes('&lt;b&gt;x&lt;/b&gt;'), 'typed markup remains visible text');
-  assert.ok(rendered.text.includes(unsafe));
+  staysText(rendered);
   assert.equal((input.content.quoted?.length ?? 0) > 0, hasQuote, 'only review feedback belongs in quoted');
   assert.ok(!JSON.stringify(input.content).includes('FamCircle'));
   assert.ok(input.content.footer.includes(input.siteName));
@@ -47,7 +45,7 @@ async function main() {
       const inviteInput = honoreeInviteMailInput(invite);
       verify(inviteInput, buildHonoreeInviteEmail(invite), false);
       assert.ok(inviteInput.subject.includes(base.siteName));
-      assert.ok(!inviteInput.content.headline.includes(unsafe), 'a typed name never stands in a headline');
+      noTrace([inviteInput.content.headline, inviteInput.subject], 'in a headline or this subject');
       assert.ok(inviteInput.content.lead.includes(unsafe));
     }
     for (const monthly of [false, true]) {
@@ -55,12 +53,13 @@ async function main() {
       verify(blogReviewMailInput(review), buildBlogReviewEmail(review), false);
       assert.ok(blogReviewMailInput(review).content.lead.includes(unsafe));
       assert.ok(blogReviewMailInput(review).subject.includes(base.siteName));
+      noTrace([blogReviewMailInput(review).subject, blogReviewMailInput(review).content.headline], 'in the subject');
     }
     for (const decision of ['approved', 'changes_requested', 'denied'] as const) {
       const decisionOptions = { ...o, authorName: unsafe, postTitle: unsafe, decision, feedback: unsafe, postUrl: `${base.siteBaseUrl}/app/blog/post/edit` };
       const input = blogDecisionMailInput(decisionOptions);
       verify(input, buildBlogDecisionEmail(decisionOptions), decision !== 'approved');
-      assert.ok(!input.content.headline.includes(unsafe));
+      noTrace([input.content.headline, input.subject], 'in the headline or subject');
       assert.ok(input.content.lead.includes(unsafe));
       assert.equal(input.kind, decision === 'approved' ? 'done' : 'request');
       assert.equal(input.content.quoted?.[0].text, decision === 'approved' ? undefined : unsafe);
@@ -71,7 +70,7 @@ async function main() {
       const tag = { ...o, firstName: unsafe, taggedByName: unsafe, contentType, contentLink: `${base.siteBaseUrl}/app/photos` };
       verify(tagMailInput(tag), buildTagNotificationEmail(tag), false);
       assert.ok(tagMailInput(tag).subject.includes(unsafe));
-      assert.ok(!tagMailInput(tag).content.headline.includes(unsafe));
+      noTrace(tagMailInput(tag).content.headline, 'in the headline');
       assert.equal(tagMailInput(tag).content.lead, `${tagMailInput(tag).subject}.`);
       assert.equal(tagMailInput(tag).content.pictures, undefined);
     }
@@ -83,7 +82,7 @@ async function main() {
     verify(inDayMailInput(reminder), buildInDayReminderEmail(reminder), false);
     const reminderInput = inDayMailInput(reminder);
     assert.ok(reminderInput.subject.includes('3'));
-    assert.ok(!reminderInput.subject.includes(unsafe), 'multiple-event subject uses a count');
+    noTrace(reminderInput.subject, 'in the subject of several events, which counts them');
     assert.equal(reminderInput.content.facts, undefined);
     for (const item of reminderInput.content.items!) {
       assert.ok(item.title.includes(unsafe));
