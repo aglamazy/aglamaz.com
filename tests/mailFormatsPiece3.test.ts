@@ -407,6 +407,23 @@ async function welcomeTests() {
     assert.equal(message.carrier, 'gmail');
     assert.ok(message.text.includes('Dana'));
   }
+
+  // The name was typed by a stranger: only what can be a name is greeted, and the mail goes out either way.
+  const greeted = async (firstName: string) => {
+    sent.length = 0;
+    await service.sendWelcomeEmail({ firstName, email: base.to, siteId: site.id, locale: 'en' });
+    assert.equal(sent.length, 1, `the mail goes out: ${firstName}`);
+    return sent[0];
+  };
+  for (const name of ['נֹעָה', 'ליאור', 'צ׳רלי', 'רמ״ח', 'مُحَمَّد', 'Şükrü', 'İpek', 'Anne-Marie', "O'Neill", 'O’Neill', 'Mary Ann', 'Zoe\u0308']) {
+    assert.ok((await greeted(name)).text.startsWith(`Approved\nHi ${name},`), name);
+  }
+  const without = await greeted('');
+  assert.ok(without.text.startsWith('Approved\nHi,'));
+  for (const name of ['Dana evil.com', 'http://x', 'a@b.example.test', 'Dana 2', 'Dana\nevil', 'Dana\n', 'a/b', 'a:b', unsafe, '-', "'"]) {
+    const mail = await greeted(name);
+    assert.deepEqual([mail.subject, mail.html, mail.text], [without.subject, without.html, without.text], `no trace of: ${name}`);
+  }
 }
 async function main() {
   templateTests();

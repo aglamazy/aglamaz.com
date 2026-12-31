@@ -94,10 +94,18 @@ const welcomeExtra = {
   tr: { state: 'Onaylandı', footer: (site: string) => `Aile sitesine katıldığın için bu e-posta ${site} sitesinden gönderildi.` },
   ar: { state: 'تمت الموافقة', footer: (site: string) => `أرسل ${site} هذه الرسالة لأنك انضممت إلى موقع العائلة.` },
 } as const;
+/**
+ * A stranger may sign up with somebody else's address, so this mail greets by name only when the
+ * typed name can be one: letters of any language and their marks, space, hyphen, apostrophe
+ * (' and ’), geresh and gershayim. No link and no address can be written with these (Shuki 246834).
+ */
+function nameToGreet(typed?: string): string | undefined {
+  return typed && /^[\p{L}\p{M} '’\u05F3\u05F4-]+$/u.test(typed) && /\p{L}/u.test(typed) ? typed : undefined;
+}
 export interface WelcomeMailOptions extends FamilyMailOptions { firstName?: string; appUrl: string }
 export function welcomeMailInput(o: WelcomeMailOptions): FamCircleMailInput {
   const l = resolveFamilyMailLocale(o.locale), copy = siteWords(welcomeCopy[l], o.siteName);
-  copy.headline = familyMailGreeting(l, o.firstName);
+  copy.headline = familyMailGreeting(l, nameToGreet(o.firstName));
   return mail(o, 'done', copy, { footer: welcomeExtra[l].footer(o.siteName), button: { label: copy.button!, url: o.appUrl } }, welcomeExtra[l].state);
 }
 export function buildWelcomeEmail(o: WelcomeMailOptions) { return renderFamCircleMail(welcomeMailInput(o)); }
