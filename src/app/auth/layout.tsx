@@ -3,6 +3,7 @@ import I18nProvider from '@/components/I18nProvider';
 import AuthLayoutShell from '@/components/AuthLayoutShell';
 import { resolveLocaleForPrivateRoutes } from '@/utils/resolveLocale';
 import { fetchSiteInfo } from '@/firebase/admin';
+import { toPublicSite } from '@/entities/Site';
 import { resolveSiteId } from '@/utils/resolveSiteId';
 import { stripScriptTags } from '@/utils/jsonld';
 
@@ -18,7 +19,7 @@ export default async function AuthLayout({ children }: AuthLayoutProps) {
   const siteId = await resolveSiteId();
   let siteInfo = null;
   try {
-    siteInfo = siteId ? await fetchSiteInfo(siteId, baseLocale) : null;
+    siteInfo = toPublicSite(siteId ? await fetchSiteInfo(siteId, baseLocale) : null);
   } catch (error) {
     console.error('Failed to fetch site info:', error);
   }

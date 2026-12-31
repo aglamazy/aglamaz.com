@@ -36,7 +36,7 @@ const postHandler = async (
     // and always resolves reviewUrl - the in-app "submit for review" button redirects
     // the browser there regardless of whether the notification email went out.
     const { reviewUrl } = await notifyAdminsOfPendingBlogReview({
-      siteId,
+      siteId: post.siteId,
       postId,
       postTitle,
       reviewToken: token,

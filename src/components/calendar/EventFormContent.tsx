@@ -1,5 +1,6 @@
 'use client';
 
+import { refusedLanguageText } from '@/utils/saveError';
 import { useState, useRef, useEffect, ChangeEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { apiFetch } from '@/utils/apiFetch';
@@ -306,7 +307,7 @@ export default function EventFormContent({ editEvent, onSuccess, onViewSimilarEv
 
       onSuccess();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to save');
+      setError(refusedLanguageText(err, t) ?? (err instanceof Error ? err.message : 'Failed to save'));
       setSaving(false);
     }
   };

@@ -19,7 +19,7 @@ interface MemberState {
   setMember: (member: IMember | null) => void;
   clearMember: () => void;
   resolveAvatar: (options?: ResolveAvatarOptions) => MemberAvatar;
-  hydrateFromWindow: () => void;
+  hydrateFromDom: () => void;
 }
 
 export type MemberAvatar =
@@ -117,7 +117,7 @@ export const useMemberStore = create<MemberState>((set, get) => ({
 
   clearMember: () => set({ member: null, error: null }),
   resolveAvatar: (options) => computeMemberAvatar(get().member, options),
-  hydrateFromWindow: () => {
+  hydrateFromDom: () => {
     const member = readBootstrapMemberInfo();
     set((state) => (state.member === member ? state : { member }));
   },

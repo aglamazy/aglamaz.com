@@ -1,8 +1,11 @@
+import { getBaseUrlForSite } from '@/utils/serverUrls';
 import { NextRequest } from 'next/server';
 import { blogRepository } from '@/repositories/BlogRepository';
 import { FamilyRepository } from '@/repositories/FamilyRepository';
 import { emailService } from '@/services/EmailService';
-import { renderEmailHtml } from '@/services/emailTemplates';
+import { buildBlogDecisionEmail, resolveFamilyMailLocale } from '@/services/FamilyMailTemplates';
+import { SiteRepository } from '@/repositories/SiteRepository';
+import { resolveDigestSiteName } from '@/services/DigestTemplateService';
 
 export const dynamic = 'force-dynamic';
 
@@ -59,38 +62,17 @@ export async function POST(
     const author = await fam.getMemberByUserId(prePost.authorId, prePost.siteId);
     const authorEmail = (author as any)?.email as string | undefined;
     if (authorEmail) {
-      const appUrl = (process.env.NEXT_PUBLIC_APP_URL || '').replace(/\/+$/, '');
-      const editLink = `${appUrl}/app/blog/${prePost.id}/edit`;
-      const authorName =
-        (author as any)?.firstName || (author as any)?.displayName || 'Author';
-
-      const subject =
-        decision === 'approved'
-          ? 'Your blog post has been published!'
-          : decision === 'denied'
-            ? 'Your blog post was not approved'
-            : 'Review feedback on your blog post';
-
-      const paragraphs =
-        decision === 'approved'
-          ? ['Your blog post has been reviewed and approved — it is now published.']
-          : decision === 'denied'
-            ? [
-                `Your reviewer decided not to publish this one - the whole angle didn't land, not just a detail.`,
-                ...(feedback?.trim() ? [`<em>${feedback}</em>`] : []),
-                `<a href="${editLink}">Click here to edit your post</a>`,
-              ]
-            : [
-                `Your reviewer has requested some changes:`,
-                `<em>${feedback}</em>`,
-                `<a href="${editLink}">Click here to edit your post</a>`,
-              ];
-
-      const html = renderEmailHtml({
-        subject,
-        greeting: `Hi ${authorName},`,
-        paragraphs,
-        footerLines: ['FamCircle'],
+      const appUrl = await getBaseUrlForSite(prePost.siteId);
+      // A published post is read among the others; one that needs work opens in the editor.
+      const postUrl = decision === 'approved' ? `${appUrl}/app/blog` : `${appUrl}/app/blog/${prePost.id}/edit`;
+      const locale = resolveFamilyMailLocale(author?.defaultLocale);
+      const site = await new SiteRepository().get(prePost.siteId);
+      if (!site) throw new Error('Site missing');
+      const authorName = author?.firstName?.trim() || author?.displayName?.trim() || undefined;
+      const postTitle = blogRepository.getReviewMailTitle(prePost);
+      const { subject, html, text } = buildBlogDecisionEmail({
+        to: authorEmail, locale, siteName: resolveDigestSiteName(site, locale, prePost.siteId),
+        siteBaseUrl: appUrl, authorName, postTitle, decision, feedback, postUrl,
       });
 
       const authorId = (author as any)?.id as string | undefined;
@@ -101,13 +83,15 @@ export async function POST(
         to: authorEmail,
         subject,
         html,
+        text,
+        lang: locale,
         tracking: authorId && appUrl
           ? { origin: appUrl, siteId: prePost.siteId, recipientMemberId: authorId, sendType: 'blog-review-decision', sendId: prePost.id }
           : undefined,
       });
     }
-  } catch (err) {
-    console.error('[review/decide] author notification email failed', err);
+  } catch (error) {
+    console.error(`[mail] kind=blog-review-decision siteId=${prePost.siteId} error=${error instanceof Error ? error.name : 'UnknownError'}`);
     // Don't fail the request — the decision was already committed
   }
 

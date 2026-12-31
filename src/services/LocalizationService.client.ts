@@ -1,3 +1,5 @@
+import { storedLocale } from '@/utils/storedLocale';
+
 /**
  * Client-safe LocalizationService functions
  * These functions can be used in both client and server components
@@ -265,16 +267,17 @@ export function buildLocalizedUpdate(
   timestamp: any
 ): Record<string, any> {
   const result: Record<string, any> = {};
+  const key = storedLocale(locale);
 
   // Build updates for each field with metadata
   for (const [field, value] of Object.entries(updates)) {
     if (value === undefined) continue;
 
     // Save the field value
-    result[`locales.${locale}.${field}`] = value;
+    result[`locales.${key}.${field}`] = value;
 
     // Save the field metadata
-    result[`locales.${locale}.${field}$meta`] = {
+    result[`locales.${key}.${field}$meta`] = {
       source,
       updatedAt: timestamp,
     };

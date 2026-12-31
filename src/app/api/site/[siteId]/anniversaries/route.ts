@@ -1,3 +1,5 @@
+import { unsupportedLocaleResponse } from '@/utils/storedLocale';
+import { mailErrorText } from '@/utils/mailLog';
 import { withMemberGuard } from '@/lib/withMemberGuard';
 import { withReadableGuard } from '@/lib/withReadableGuard';
 import { AnniversaryRepository } from '@/repositories/AnniversaryRepository';
@@ -108,12 +110,14 @@ const postHandler = async (request: Request, context: GuardContext) => {
           authorName: (member as any).firstName || (member as any).displayName || user.email || '',
         });
       } catch (inviteError) {
-        console.error('[anniversaries] failed to send honoree blessing link', inviteError);
+        console.error(`[anniversaries] failed to send honoree blessing link: ${mailErrorText(inviteError)}`);
       }
     }
 
     return Response.json({ event: { ...event, originalOccurrenceId: originalOccurrence.id } }, { status: 201 });
   } catch (error) {
+    const unsupported = unsupportedLocaleResponse(error);
+    if (unsupported) return unsupported;
     console.error(error);
     return Response.json({ error: 'Failed to create event' }, { status: 500 });
   }

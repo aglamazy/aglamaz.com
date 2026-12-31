@@ -3,7 +3,8 @@
 // the ReminderComputationService pattern used by the lead-time cron.
 
 import type { AnniversaryEvent, AnniversaryType } from '@/entities/Anniversary';
-import { ResendService } from '@/services/ResendService';
+import type { MailPictureFile } from './MailPictureService';
+import { buildInDayReminderEmail, resolveFamilyMailLocale } from './FamilyMailTemplates';
 
 const IN_DAY_EVENT_TYPES: readonly AnniversaryType[] = ['birthday', 'death', 'wedding'];
 
@@ -43,26 +44,32 @@ export interface InDayCandidateMember {
   displayName?: string;
 }
 
-export interface InDayEmailPlan {
+export interface InDayRenderedPlan {
   memberId: string;
   to: string;
   subject: string;
   html: string;
+  text: string;
   lang: string;
 }
+
+export type InDayEmailPlan = InDayRenderedPlan | { memberId: string; to: string; lang: string; errorName: string };
 
 export function planInDaySends(params: {
   events: AnniversaryEvent[];
   today: Date;
   members: InDayCandidateMember[];
   siteName: string;
+  siteBaseUrl: string;
   /** Per-member calendar link - lets the caller wrap it in a click-tracking redirect unique to each recipient (still the same real calendar destination for everyone). */
   calendarUrlFor: (memberId: string) => string;
   manageLinkFor: (memberId: string) => string;
   /** Public memorial page URL per event id, pre-resolved by the caller (isPublic lookup requires Firestore I/O, kept out of this pure function). */
   memorialUrlByEventId?: Record<string, string>;
+  /** The picture a mail may show per event id, found by the caller for the same reason. */
+  pictureByEventId?: Record<string, MailPictureFile>;
 }): InDayEmailPlan[] {
-  const { events, today, members, siteName, calendarUrlFor, manageLinkFor, memorialUrlByEventId } = params;
+  const { events, today, members, siteName, siteBaseUrl, calendarUrlFor, manageLinkFor, memorialUrlByEventId, pictureByEventId } = params;
   const todaysEvents = filterTodaysOccurrences(events, today);
   if (todaysEvents.length === 0) return [];
 
@@ -77,27 +84,24 @@ export function planInDaySends(params: {
     const eventsForMember = todaysEvents.filter((ev) => ev.honoreeMemberId !== member.memberId);
     if (eventsForMember.length === 0) continue;
 
-    const lang = member.defaultLocale ?? 'he';
-    const dir = lang === 'he' ? 'rtl' : 'ltr';
-    const calendarUrl = calendarUrlFor(member.memberId);
-    const { subject, html } = ResendService.buildInDayReminderEmailHtml({
-      firstName: member.firstName || member.displayName || member.email,
-      events: eventsForMember.map((ev) => ({
-        eventId: ev.id,
-        type: ev.type,
-        eventName: ev.name,
-        imageUrl: ev.imageUrl,
-        yearsMarried: ev.type === 'wedding' ? computeYearsMarried(ev, today) : undefined,
-        memorialUrl: memorialUrlByEventId?.[ev.id],
-      })),
-      calendarUrl,
-      manageLink: manageLinkFor(member.memberId),
-      lang,
-      dir,
-      siteName,
-    });
-
-    plans.push({ memberId: member.memberId, to: member.email, subject, html, lang });
+    const lang = resolveFamilyMailLocale(member.defaultLocale);
+    try {
+      const calendarUrl = calendarUrlFor(member.memberId);
+      const { subject, html, text } = buildInDayReminderEmail({
+        to: member.email, locale: lang, siteName, siteBaseUrl, date: today,
+        events: eventsForMember.map((ev) => ({
+          eventId: ev.id, type: ev.type, eventName: ev.name,
+          yearsMarried: ev.type === 'wedding' ? computeYearsMarried(ev, today) : undefined,
+          memorialUrl: memorialUrlByEventId?.[ev.id],
+          picture: pictureByEventId?.[ev.id],
+        })),
+        calendarUrl, manageLink: manageLinkFor(member.memberId),
+      });
+      plans.push({ memberId: member.memberId, to: member.email, subject, html, text, lang });
+    } catch (error) {
+      plans.push({ memberId: member.memberId, to: member.email, lang,
+        errorName: error instanceof Error ? error.name : 'UnknownError' });
+    }
   }
 
   return plans;

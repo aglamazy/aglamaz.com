@@ -1,5 +1,6 @@
 "use client";
 
+import { refusedLanguageText } from '@/utils/saveError';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useTranslation } from 'react-i18next';
@@ -141,7 +142,7 @@ export default function NewPostPage() {
       router.push('/app/blog');
     } catch (error) {
       console.error('[blog-new] failed to save post', error);
-      setError(t('failedToSaveBlogPost', { defaultValue: 'Failed to save blog post' }) as string);
+      setError(refusedLanguageText(error, t) ?? t('failedToSaveBlogPost', { defaultValue: 'Failed to save blog post' }) as string);
     } finally {
       setSaving(false);
     }

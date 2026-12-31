@@ -1,4 +1,5 @@
 import type { EmailCarrier, EmailSendOutcome, EmailSendRecord } from '@/repositories/EmailSendRepository';
+import { mailErrorText } from '@/utils/mailLog';
 import type { TransactionalEmailTracking } from '@/services/ResendService';
 
 /**
@@ -77,6 +78,10 @@ export class EmailService {
       failure = err;
     }
 
+    // The one line per send: never an address, never the subject.
+    console.log(
+      `[mail] kind=${req.kind} at=${new Date().toISOString()} carrier=${req.carrier} outcome=${outcome} id=${messageId ?? '-'}`,
+    );
     await this.writeRecord(req, outcome, messageId, failure);
 
     if (outcome === 'failed') throw failure;
@@ -112,7 +117,7 @@ export class EmailService {
     } catch (err) {
       console.error(
         `[EmailService] SEND RECORD WRITE FAILED - kind=${entry.kind} carrier=${entry.carrier} ` +
-          `outcome=${entry.outcome} site=${entry.siteId ?? '-'}: ${errorText(err)}`,
+          `outcome=${entry.outcome} site=${entry.siteId ?? '-'}: ${mailErrorText(err)}`,
       );
     }
   }

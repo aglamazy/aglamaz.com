@@ -16,6 +16,7 @@ import { notificationPreferencesRepository } from '@/repositories/NotificationPr
 import { emailService } from '@/services/EmailService';
 import { pingSendFlow } from '@/services/DeadmanPing';
 import { reportCronSchedulerRejected } from '@/services/CronAuthReport';
+import { mailPictureService, type MailPictureFile } from '@/services/MailPictureService';
 import { planInDaySends, filterTodaysOccurrences } from '@/services/InDayReminderService';
 import {
   buildReminderPreferenceLink,
@@ -120,6 +121,12 @@ async function getHandler(request: NextRequest) {
         }
       }
 
+      const pictureByEventId: Record<string, MailPictureFile> = {};
+      await Promise.all(todaysEvents.map(async (ev) => {
+        const picture = ev.imageUrl ? await mailPictureService.find(ev.imageUrl) : null;
+        if (picture) pictureByEventId[ev.id] = picture;
+      }));
+
       // Groups this batch's tracking events (one per site per day) - per-copy uniqueness
       // still comes from recipientMemberId in the signed token, not from this id.
       const sendId = today.toISOString().slice(0, 10);
@@ -128,6 +135,7 @@ async function getHandler(request: NextRequest) {
         events,
         today,
         siteName,
+        siteBaseUrl,
         calendarUrlFor: (memberId) =>
           buildClickTrackingUrl(
             siteBaseUrl,
@@ -148,19 +156,23 @@ async function getHandler(request: NextRequest) {
             signReminderPreferenceToken({ memberId, siteId, topic: 'birthday' }),
           ),
         memorialUrlByEventId,
+        pictureByEventId,
       });
 
       for (const plan of plans) {
+        if ('errorName' in plan) {
+          totalFailed++;
+          console.error(`[mail] kind=in-day-reminder siteId=${siteId} error=${plan.errorName}`);
+          continue;
+        }
         try {
-          console.log(
-            `[cron/in-day-reminders] sending: site=${siteId} member=${plan.memberId} to=${plan.to}`,
-          );
           const delivered = await emailService.send({
             kind: 'in-day-reminder',
             carrier: 'resend',
             to: plan.to,
             subject: plan.subject,
             html: plan.html,
+            text: plan.text,
             lang: plan.lang,
             tracking: {
               origin: siteBaseUrl,
@@ -174,10 +186,7 @@ async function getHandler(request: NextRequest) {
           else totalSkipped++;
         } catch (memberErr) {
           totalFailed++;
-          console.error(
-            `[cron/in-day-reminders] error sending to member=${plan.memberId}:`,
-            memberErr,
-          );
+          console.error(`[mail] kind=in-day-reminder siteId=${siteId} error=${memberErr instanceof Error ? memberErr.name : 'UnknownError'}`);
         }
       }
     } catch (err) {

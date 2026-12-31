@@ -6,6 +6,7 @@ import { apiFetch } from '@/utils/apiFetch';
 import { useTranslation } from 'react-i18next';
 import { useSpamProtection } from '@/hooks/useSpamProtection';
 import { ApiRoute } from '@/utils/urls';
+import { OUTSIDER_LIMITS } from '@/constants/outsiderLimits';
 
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -52,8 +53,8 @@ export default function ContactForm() {
       setName('');
       setEmail('');
       setMessage('');
-    } catch (err) {
-      setError(err instanceof Error ? err.message : (t('failedToSubmit') as string));
+    } catch {
+      setError(t('failedToSubmit'));
     } finally {
       setIsLoading(false);
     }
@@ -102,17 +103,17 @@ export default function ContactForm() {
         <input type="text" {...honeyputInputProps} />
         <div>
           <label className="block text-gray-700 text-sm mb-1" htmlFor="name">{t('name')}</label>
-          <input id="name" type="text" value={name} onChange={e => setName(e.target.value)}
+          <input id="name" type="text" value={name} onChange={e => setName(e.target.value)} maxLength={OUTSIDER_LIMITS.name}
             className="w-full border border-gray-200 rounded-lg px-3 py-2" disabled={isLoading} />
         </div>
         <div>
           <label className="block text-gray-700 text-sm mb-1" htmlFor="email">{t('email')}</label>
-          <input id="email" type="email" value={email} onChange={e => setEmail(e.target.value)}
+          <input id="email" type="email" value={email} onChange={e => setEmail(e.target.value)} maxLength={OUTSIDER_LIMITS.email}
             className="w-full border border-gray-200 rounded-lg px-3 py-2" disabled={isLoading} />
         </div>
         <div>
           <label className="block text-gray-700 text-sm mb-1" htmlFor="message">{t('message')}</label>
-          <textarea id="message" value={message} onChange={e => setMessage(e.target.value)}
+          <textarea id="message" value={message} onChange={e => setMessage(e.target.value)} maxLength={OUTSIDER_LIMITS.message}
             className="w-full border border-gray-200 rounded-lg px-3 py-2" rows={5} disabled={isLoading}></textarea>
         </div>
         <button type="submit" className="w-full bg-gray-900 text-white py-2 rounded-lg font-semibold hover:bg-gray-800 transition disabled:opacity-50" disabled={isLoading}>

@@ -1,3 +1,5 @@
+import { storedLocale, unsupportedLocaleResponse } from '@/utils/storedLocale';
+import { getBaseUrlForSite } from '@/utils/serverUrls';
 import { withMemberGuard } from '@/lib/withMemberGuard';
 import { GalleryPhotoRepository } from '@/repositories/GalleryPhotoRepository';
 import { MemberRepository } from '@/repositories/MemberRepository';
@@ -44,6 +46,7 @@ const postHandler = async (request: Request, context: GuardContext) => {
     if (!locale || typeof locale !== 'string') {
       return Response.json({ error: 'locale is required' }, { status: 400 });
     }
+    storedLocale(locale); // refused before the pictures are read
 
     // Validate image URLs
     if (hasImages) {
@@ -101,20 +104,26 @@ const postHandler = async (request: Request, context: GuardContext) => {
       const memberRepo = new MemberRepository();
       const author = await memberRepo.getById(user.userId);
       const taggedByName = author?.displayName || user.email || 'Someone';
-      const appUrl = (process.env.NEXT_PUBLIC_APP_URL || '').replace(/\/+$/, '');
-      await TagNotificationService.notifyTaggedMembers({
-        siteId,
-        taggedMemberIds: validTaggedMemberIds,
-        taggedByMemberId: user.userId,
-        taggedByName,
-        contentType: 'photo',
-        contentLink: `${appUrl}/app/photos`,
-        imageUrl: photo.imagesWithDimensions[0]?.url,
-      }).catch((err) => console.error('[photos] tag notification failed:', err));
+      try {
+        const appUrl = await getBaseUrlForSite(photo.siteId);
+        TagNotificationService.notifyAfterResponse({
+          siteId: photo.siteId,
+          taggedMemberIds: validTaggedMemberIds,
+          taggedByMemberId: user.userId,
+          taggedByName,
+          contentType: 'photo',
+          contentLink: `${appUrl}/app/photos`,
+          imageUrl: photo.imagesWithDimensions[0]?.url,
+        });
+      } catch {
+        console.error(`[mail] kind=tag-photo siteId=${photo.siteId} notification failed`);
+      }
     }
 
     return Response.json({ photo }, { status: 201 });
   } catch (error) {
+    const unsupported = unsupportedLocaleResponse(error);
+    if (unsupported) return unsupported;
     console.error('[photos] POST error:', error);
     return Response.json(
       { error: 'Failed to create photo' },

@@ -1,32 +1,37 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { FamilyRepository } from '../../../../repositories/FamilyRepository';
-import { GmailService } from '../../../../services/GmailService';
+import { buildSignupVerificationEmail, mailSenderAddress, resolveAccountMailLocale } from '@/services/AccountMailTemplates';
+import { SiteRepository } from '@/repositories/SiteRepository';
+import { resolveDigestSiteName } from '@/services/DigestTemplateService';
+import { CONFIRMATION_LINK_HOURS } from '@/constants/confirmationLink';
+import { readOutsiderInput } from '@/lib/outsiderInput';
 import { emailService } from '@/services/EmailService';
-import { getUrl, AppRoute } from '@/utils/serverUrls';
+import { getBaseUrlForSite, getUrl, AppRoute } from '@/utils/serverUrls';
 import { shouldAutoApprove } from '@/utils/siteUtils';
 
 export async function POST(request: NextRequest) {
   try {
-    const body = await request.json();
-    const { firstName, email, siteId, language } = body;
-
-    if (!firstName || !email || !siteId) {
-      return NextResponse.json(
-        { error: 'Missing required fields: firstName, email, siteId' },
-        { status: 400 }
-      );
+    // No NEXT_SITE_ID or body siteId: only the address that received this request selects the site.
+    const sites = new SiteRepository();
+    const siteId = await sites.getIdByDomain(request.nextUrl.hostname.toLowerCase());
+    if (!siteId) return NextResponse.json({ error: 'Site not found' }, { status: 404 });
+    const site = await sites.get(siteId);
+    if (!site) return NextResponse.json({ error: 'Site not found' }, { status: 404 });
+    const { firstName: typedName, email: typedEmail, language } = await request.json();
+    const input = readOutsiderInput({ name: typedName, email: typedEmail });
+    if (!input.values) {
+      return NextResponse.json({ error: input.error }, { status: 400 });
     }
+    const { name: firstName, email } = input.values;
 
-    const locale = language || 'en';
+    const locale = resolveAccountMailLocale(language, site.defaultLocale);
     const familyRepository = new FamilyRepository();
-    const origin = new URL(request.url).origin;
 
     // Check if this is a demo site — if so, auto-verify and auto-approve with no email step
-    const site = await familyRepository.getSite(siteId);
     if (shouldAutoApprove(site)) {
       const signupRequest = await familyRepository.createSignupRequest(
-        { firstName, email, siteId, status: 'pending_verification' },
-        origin,
+        { firstName, email, siteId, language: locale, status: 'pending_verification' },
+        undefined,
         { skipNotification: true }
       );
       await familyRepository.processSignupRequest(signupRequest.id, 'system', true);
@@ -35,16 +40,17 @@ export async function POST(request: NextRequest) {
 
     // Standard flow: create verification token and send email
     const verificationToken = crypto.randomUUID();
-    const expiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000); // 24 hours
+    const expiresAt = new Date(Date.now() + CONFIRMATION_LINK_HOURS * 60 * 60 * 1000);
 
     await familyRepository.createSignupRequest({
       firstName,
       email,
       siteId,
       verificationToken,
+      language: locale,
       expiresAt,
       status: 'pending_verification'
-    }, origin);
+    });
 
     // Send verification email
     const verificationUrl = await getUrl(
@@ -55,8 +61,11 @@ export async function POST(request: NextRequest) {
     );
 
     try {
-      const message = GmailService.buildVerificationEmail(firstName, verificationUrl, locale);
-      await emailService.send({ kind: 'signup-verification', carrier: 'gmail', siteId, to: email, ...message });
+      const message = buildSignupVerificationEmail({
+        to: email, locale, verificationUrl, fromAddress: mailSenderAddress(process.env.GMAIL_FROM_EMAIL),
+        siteName: resolveDigestSiteName(site, locale, siteId), siteBaseUrl: await getBaseUrlForSite(siteId),
+      });
+      await emailService.send({ ...message, kind: 'signup-verification', carrier: 'gmail', siteId, to: email, lang: locale });
 
       // Mark email_verified flag on the signup request doc
       const emailKey = email.toLowerCase().trim();
@@ -67,7 +76,7 @@ export async function POST(request: NextRequest) {
       await familyRepository.updateSignupRequestEmailVerified(documentId);
 
     } catch (emailError) {
-      console.error('Failed to send email:', emailError);
+      console.error(`[mail] kind=signup-verification siteId=${siteId} error=${emailError instanceof Error ? emailError.name : 'UnknownError'}`);
       return NextResponse.json(
         { error: 'Failed to send verification email' },
         { status: 500 }
@@ -83,7 +92,7 @@ export async function POST(request: NextRequest) {
     });
 
   } catch (error) {
-    console.error('Verification request error:', error);
+    console.error(`[mail] kind=signup-verification error=${error instanceof Error ? error.name : 'UnknownError'}`);
     return NextResponse.json(
       { error: 'Failed to send verification email' },
       { status: 500 }

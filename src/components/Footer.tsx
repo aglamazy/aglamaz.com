@@ -1,7 +1,7 @@
 "use client";
 import React from "react";
 import Link from 'next/link';
-import { ISite } from "@/entities/Site";
+import { PublicSite } from "@/entities/Site";
 import { useTranslation } from 'react-i18next';
 import { AppRoute, getPath } from '@/utils/urls';
 import { getPlatformName } from '@/utils/platformName';
@@ -10,7 +10,7 @@ import { LANGUAGES } from '@/constants/languages';
 import { useLocaleSwitcher } from '@/hooks/useLocaleSwitcher';
 
 interface FooterProps {
-  siteInfo: ISite;
+  siteInfo: PublicSite;
 }
 
 export default function Footer({ siteInfo }: FooterProps) {

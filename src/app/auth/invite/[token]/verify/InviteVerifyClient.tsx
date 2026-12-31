@@ -8,6 +8,7 @@ import { initFirebase, auth } from '@/firebase/client';
 import { signInWithCustomToken } from 'firebase/auth';
 import { useUserStore } from '@/store/UserStore';
 import { useMemberStore } from '@/store/MemberStore';
+import { CONFIRMATION_LINK_HOURS } from '@/constants/confirmationLink';
 
 interface InviteVerifyClientProps {
   token: string;
@@ -24,6 +25,7 @@ export default function InviteVerifyClient({ token }: InviteVerifyClientProps) {
   const fetchMember = useMemberStore((state) => state.fetchMember);
   const [status, setStatus] = useState<VerifyStatus>('loading');
   const [error, setError] = useState('');
+  const [linkTooOld, setLinkTooOld] = useState(false);
 
   const handleSuccess = useCallback(async (
     customToken: string,
@@ -87,6 +89,11 @@ export default function InviteVerifyClient({ token }: InviteVerifyClientProps) {
           setStatus('error');
           if (data?.code === 'invite/already-verified') {
             setError(t('inviteAlreadyVerified'));
+          } else if (data?.code === 'invite/link-too-old') {
+            setLinkTooOld(true);
+            setError(t('inviteLinkTooOld', { hours: CONFIRMATION_LINK_HOURS }));
+          } else if (data?.code === 'invite/expired') {
+            setError(t('inviteExpiredMessage'));
           } else {
             const message = typeof data?.error === 'string' ? data.error : t('inviteVerificationFailed');
             setError(message);
@@ -138,8 +145,16 @@ export default function InviteVerifyClient({ token }: InviteVerifyClientProps) {
     return (
       <div className="flex flex-col items-center gap-4 text-center">
         <Frown className="w-12 h-12 text-red-400" />
-        <p className="text-lg font-semibold text-sage-700">{t('inviteVerificationFailedTitle')}</p>
+        <p className="text-lg font-semibold text-sage-700">{linkTooOld ? t('confirmationLinkTooOldTitle') : t('inviteVerificationFailedTitle')}</p>
         <p className="text-sage-600">{error || t('inviteVerificationFailed')}</p>
+        {linkTooOld && (
+          <button
+            onClick={() => router.push(`/auth/invite/${token}`)}
+            className="w-full bg-gray-900 text-white py-2 rounded-lg font-semibold hover:bg-gray-800 transition"
+          >
+            {t('getNewLink')}
+          </button>
+        )}
       </div>
     );
   };

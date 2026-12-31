@@ -1,4 +1,5 @@
-import { getFirestore, Timestamp } from 'firebase-admin/firestore';
+import { storedLocale } from '@/utils/storedLocale';
+import { getFirestore, Timestamp, type Firestore } from 'firebase-admin/firestore';
 import { initAdmin } from '@/firebase/admin';
 import { LocalizableDocument } from '@/services/LocalizationService';
 import { ImageWithDimension } from '@/entities/ImageWithDimension';
@@ -19,7 +20,12 @@ export interface GalleryPhoto extends LocalizableDocument {
 export class GalleryPhotoRepository {
   private readonly collection = 'galleryPhotos';
 
-  private getDb() {
+  constructor(private readonly db?: Firestore) {}
+
+  private getDb(): Firestore {
+    if (this.db) {
+      return this.db;
+    }
     initAdmin();
     return getFirestore();
   }
@@ -44,6 +50,7 @@ export class GalleryPhotoRepository {
       throw new Error('At least one image or video is required');
     }
 
+    const locale = storedLocale(data.locale);
     const now = Timestamp.now();
 
     // Build localized description structure (nested object for add(), not dot notation)
@@ -58,7 +65,7 @@ export class GalleryPhotoRepository {
       deletedAt: null,
       ...(hasVideos ? { videos: data.videos } : {}),
       locales: {
-        [data.locale]: {
+        [locale]: {
           description: data.description,
           description$meta: {
             source: 'manual',
@@ -129,6 +136,16 @@ export class GalleryPhotoRepository {
     return items;
   }
 
+  /** Every photo record this user made on the site, the soft-deleted ones included. */
+  async listAllByCreator(siteId: string, createdBy: string): Promise<GalleryPhoto[]> {
+    const qs = await this.getDb()
+      .collection(this.collection)
+      .where('siteId', '==', siteId)
+      .where('createdBy', '==', createdBy)
+      .get();
+    return qs.docs.map((d) => ({ id: d.id, ...d.data() } as GalleryPhoto));
+  }
+
   async listByAnniversary(anniversaryId: string): Promise<GalleryPhoto[]> {
     const db = this.getDb();
     const qs = await db
@@ -161,7 +178,7 @@ export class GalleryPhotoRepository {
     if (!updates.locale) {
       throw new Error('locale is required for update');
     }
-    const locale = updates.locale;
+    const locale = storedLocale(updates.locale);
     const data: any = {};
 
     // Handle localized description field

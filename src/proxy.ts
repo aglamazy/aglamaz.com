@@ -84,6 +84,10 @@ const PUBLIC_PATHS = [
   '/review',
 ];
 
+// The logo in every mail (famcircle#229): a mail program has no session. This one file, nothing
+// else under /mail - so by the exact path, not as a prefix in PUBLIC_PATHS.
+const MAIL_LOGO_PATH = '/mail/famcircle-tree.png';
+
 const PUBLIC_REDIRECT_PATHS = ['/auth/login'];
 
 // API routes that are deliberately reachable with no session (see the route
@@ -240,7 +244,8 @@ export async function proxy(request: NextRequest) {
   }
 
   const isPublic = PUBLIC_PATHS.some((p) => normalizedPath === p || normalizedPath.startsWith(p + '/'))
-    || isPublicApiPath(normalizedPath);
+    || isPublicApiPath(normalizedPath)
+    || pathname === MAIL_LOGO_PATH;
 
   // Allow public paths regardless of auth status
   if (isPublic) {

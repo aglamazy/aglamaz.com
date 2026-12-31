@@ -26,7 +26,7 @@ export async function getBaseUrlForSite(siteId: string): Promise<string> {
   // purpose. Vercel always resolves through the real per-site lookup below,
   // which is what actually needs to get the domain right (Agla, 2026-09-15).
   if (!process.env.VERCEL && process.env.LOCAL_SITE_DOMAIN) {
-    return `http://${process.env.LOCAL_SITE_DOMAIN}`;
+    return `http://${validateLocalHost(process.env.LOCAL_SITE_DOMAIN)}`;
   }
 
   const { SiteRepository } = await import('@/repositories/SiteRepository');
@@ -41,9 +41,26 @@ export async function getBaseUrlForSite(siteId: string): Promise<string> {
     );
   }
 
-  // Use https for production domains, http for localhost
-  const protocol = domain.includes('localhost') ? 'http' : 'https';
-  return `${protocol}://${domain}`;
+  return `https://${validatePlainHost(domain)}`;
+}
+
+/** Domain mappings are data, not URLs: accept only a plain host with no path or credentials. */
+function validatePlainHost(domain: string): string {
+  const host = domain.trim();
+  if (!/^[A-Za-z0-9](?:[A-Za-z0-9.-]*[A-Za-z0-9])?$/.test(host) || host.includes('..')) {
+    throw new Error(`Invalid domain mapping: ${domain}`);
+  }
+  return host;
+}
+
+/** Local development may explicitly include a TCP port; stored mappings may not. */
+function validateLocalHost(domain: string): string {
+  const match = /^([^:]+)(?::([0-9]{1,5}))?$/.exec(domain.trim());
+  if (!match || (match[2] !== undefined && (Number(match[2]) < 1 || Number(match[2]) > 65535))) {
+    throw new Error('Invalid LOCAL_SITE_DOMAIN');
+  }
+  const host = validatePlainHost(match[1]);
+  return match[2] === undefined ? host : `${host}:${match[2]}`;
 }
 
 /**

@@ -1,5 +1,6 @@
 'use client';
 
+import { refusedLanguageText } from '@/utils/saveError';
 import { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { X, Loader2 } from 'lucide-react';
@@ -93,7 +94,7 @@ export default function GalleryPhotoEditModal({
       onClose();
     } catch (err) {
       console.error('Update failed:', err);
-      setError((err as Error).message || t('updateFailed') || 'Update failed');
+      setError(refusedLanguageText(err, t) || (err as Error).message || t('updateFailed') || 'Update failed');
     } finally {
       setSaving(false);
     }

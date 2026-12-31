@@ -3,7 +3,6 @@ import React, { useEffect, useState } from "react";
 import { Card, CardContent } from '@/components/ui/card';
 import { Copy, Link2, Users } from 'lucide-react';
 import { useSiteStore } from '@/store/SiteStore';
-import type { ISite } from '@/entities/Site';
 import type { IMember } from '@/entities/Member';
 import { apiFetch } from '@/utils/apiFetch';
 import { ApiRoute } from '@/entities/Routes';
@@ -15,7 +14,7 @@ import { formatLocalizedDate, formatLocalizedDateTime } from '@/utils/dateFormat
 
 function InviteLinkGenerator() {
   const { t, i18n } = useTranslation();
-  const site = useSiteStore((state) => state.siteInfo) as ISite | null;
+  const site = useSiteStore((state) => state.siteInfo);
   const [inviteUrl, setInviteUrl] = useState('');
   const [expiresAt, setExpiresAt] = useState<string | null>(null);
   const [isGenerating, setIsGenerating] = useState(false);
@@ -101,7 +100,7 @@ function InviteLinkGenerator() {
 
 export default function SiteMembersPage() {
   const { t, i18n } = useTranslation();
-  const site = useSiteStore((state) => state.siteInfo) as ISite | null;
+  const site = useSiteStore((state) => state.siteInfo);
   const [members, setMembers] = useState<IMember[]>([]);
   const [nameFilter, setNameFilter] = useState("");
   const [emailFilter, setEmailFilter] = useState("");

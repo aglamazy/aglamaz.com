@@ -1,3 +1,5 @@
+import { unsupportedLocaleResponse } from '@/utils/storedLocale';
+import { getBaseUrlForSite } from '@/utils/serverUrls';
 import { withMemberGuard } from '@/lib/withMemberGuard';
 import { BlessingPageRepository } from '@/repositories/BlessingPageRepository';
 import { BlessingRepository } from '@/repositories/BlessingRepository';
@@ -74,22 +76,28 @@ const putHandler = async (request: Request, context: GuardContext & { params: Pr
         const memberRepo = new MemberRepository();
         const editor = await memberRepo.getById(user.userId);
         const taggedByName = editor?.displayName || user.email || 'Someone';
-        const appUrl = (process.env.NEXT_PUBLIC_APP_URL || '').replace(/\/+$/, '');
-        const event = blessingPage ? await new AnniversaryRepository().getById(blessingPage.eventId) : null;
-        await TagNotificationService.notifyTaggedMembers({
-          siteId,
-          taggedMemberIds: newlyTagged,
-          taggedByMemberId: user.userId,
-          taggedByName,
-          contentType: 'blessing',
-          contentLink: `${appUrl}/app/blessing/${blessingPage?.slug ?? ''}`,
-          imageUrl: event?.imageUrl,
-        }).catch((err) => console.error('[blessings] tag notification failed:', err));
+        try {
+          const appUrl = await getBaseUrlForSite(existing.siteId);
+          const event = blessingPage ? await new AnniversaryRepository().getById(blessingPage.eventId) : null;
+          TagNotificationService.notifyAfterResponse({
+            siteId: existing.siteId,
+            taggedMemberIds: newlyTagged,
+            taggedByMemberId: user.userId,
+            taggedByName,
+            contentType: 'blessing',
+            contentLink: `${appUrl}/app/blessing/${blessingPage?.slug ?? ''}`,
+            imageUrl: event?.imageUrl,
+          });
+        } catch {
+          console.error(`[mail] kind=tag-blessing siteId=${existing.siteId} notification failed`);
+        }
       }
     }
 
     return Response.json({ success: true });
   } catch (error) {
+    const unsupported = unsupportedLocaleResponse(error);
+    if (unsupported) return unsupported;
     console.error(error);
     return Response.json({ error: 'Failed to update blessing' }, { status: 500 });
   }

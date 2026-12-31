@@ -7,63 +7,11 @@ import type { ISite } from '@/entities/Site';
 import type { DigestCadence } from '@/repositories/DigestSendRepository';
 import { digestSendRepository } from '@/repositories/DigestSendRepository';
 import type { DigestRecipientPlan } from '@/services/DigestSendPlanService';
-import { DigestCompilerService } from '@/services/DigestCompilerService';
-import { DigestTemplateService, resolveDigestSiteName } from '@/services/DigestTemplateService';
+import { prepareDigestMail } from '@/services/DigestMailService';
+import { buildDigestEmail } from '@/services/DigestMailTemplates';
 import { generateReadToken } from '@/services/ReadTokenService';
 import { signEmailTrackingToken } from '@/services/EmailTrackingService';
 import { emailService } from '@/services/EmailService';
-import { TranslationService } from '@/services/TranslationService';
-import { AppRoute } from '@/utils/urls';
-import { getUrl } from '@/utils/serverUrls';
-
-const SOURCE_LOCALE = 'he';
-
-function getHtmlLang(locale: string): string {
-  return locale === 'he' ? 'he' : locale === 'tr' ? 'tr' : 'en';
-}
-
-function getHtmlDir(locale: string): 'ltr' | 'rtl' {
-  return locale === 'he' ? 'rtl' : 'ltr';
-}
-
-function rewriteHtmlRootAttributes(html: string, locale: string): string {
-  return html.replace(/<html[^>]*>/i, `<html lang="${getHtmlLang(locale)}" dir="${getHtmlDir(locale)}">`);
-}
-
-async function maybeTranslateDigest(params: {
-  subject: string;
-  html: string;
-  text: string;
-  from: string;
-  to: string;
-}): Promise<{ subject: string; html: string; text: string }> {
-  const { subject, html, text, from, to } = params;
-  if (from === to) {
-    return { subject, html, text };
-  }
-
-  if (!TranslationService.isEnabled()) {
-    throw new Error(`Translation service disabled, cannot translate digest from ${from} to ${to}`);
-  }
-
-  const translated = await TranslationService.translateHtml({
-    title: subject,
-    content: html,
-    from,
-    to,
-  });
-  const translatedText = await TranslationService.translateText({
-    text,
-    from,
-    to,
-  });
-
-  return {
-    subject: translated.title,
-    html: rewriteHtmlRootAttributes(translated.content, to),
-    text: translatedText ?? text,
-  };
-}
 
 export interface DigestSendExecutionResult {
   sent: number;
@@ -91,17 +39,7 @@ export async function executeDigestSend(
     return { sent: 0, skipped: 0, failed: 0, errors: [] };
   }
 
-  const digestCompiler = new DigestCompilerService();
-  // Per-site canonical domain, not the caller's runtime host - a request against localhost
-  // or a Vercel preview deployment must never bake that host into a sent link.
-  const calendarUrl = await getUrl(AppRoute.APP_CALENDAR, siteId);
-  const galleryUrl = await getUrl(AppRoute.APP_PHOTOS, siteId);
-  const manageUrl = await getUrl(AppRoute.APP_MANAGE_PREFERENCES, siteId);
-  const siteName = resolveDigestSiteName(site, SOURCE_LOCALE, siteId);
-  const digest =
-    cadence === 'monthly'
-      ? await digestCompiler.compileMonthlyDigest(siteId, referenceDate, { locale: SOURCE_LOCALE })
-      : await digestCompiler.compileWeeklyDigest(siteId, referenceDate, { locale: SOURCE_LOCALE });
+  const optionsFor = await prepareDigestMail(siteId, cadence, referenceDate, site);
 
   // Built per-member (not once per site): the greeting names the actual recipient, and
   // each member may read in a different locale. Parallel, not sequential (Agla,
@@ -126,46 +64,21 @@ export async function executeDigestSend(
         sendType: 'digest',
         sendId: `${cadence}:${period}`,
       });
-      const template =
-        cadence === 'weekly'
-          ? DigestTemplateService.buildWeeklyDigestEmail(digest, {
-              locale: SOURCE_LOCALE,
-              siteName,
-              recipientName,
-              calendarUrl,
-              galleryUrl,
-              manageUrl,
-              readOnlyToken,
-              emailTrackingClickToken,
-            })
-          : DigestTemplateService.buildMonthlyDigestEmail(digest, {
-              locale: SOURCE_LOCALE,
-              siteName,
-              recipientName,
-              calendarUrl,
-              galleryUrl,
-              manageUrl,
-              readOnlyToken,
-              emailTrackingClickToken,
-            });
-
-      const localized = await maybeTranslateDigest({
-        subject: template.subject,
-        html: template.html,
-        text: template.text,
-        from: SOURCE_LOCALE,
-        to: recipientLocale,
+      const options = await optionsFor({
+        to: member.email, locale: recipientLocale, recipientName, readOnlyToken, emailTrackingClickToken,
       });
+      const { subject, html, text } = buildDigestEmail(options);
 
       const delivered = await emailService.send({
         kind: 'digest',
         carrier: 'resend',
         to: member.email,
-        subject: localized.subject,
-        html: localized.html,
-        lang: recipientLocale,
+        subject,
+        html,
+        text,
+        lang: options.locale,
         tracking: {
-          origin: new URL(calendarUrl).origin,
+          origin: options.siteBaseUrl,
           siteId,
           recipientMemberId: member.id,
           sendType: 'digest',

@@ -1,3 +1,5 @@
+import { storedLocale, unsupportedLocaleResponse } from '@/utils/storedLocale';
+import { getBaseUrlForSite } from '@/utils/serverUrls';
 import { withMemberGuard } from '@/lib/withMemberGuard';
 import { GalleryPhotoRepository } from '@/repositories/GalleryPhotoRepository';
 import { MemberRepository } from '@/repositories/MemberRepository';
@@ -83,6 +85,7 @@ const putHandler = async (request: Request, context: GuardContext & { params: Pr
     if (!locale || typeof locale !== 'string') {
       return Response.json({ error: 'locale is required' }, { status: 400 });
     }
+    storedLocale(locale);
 
     // Optional: caller sends the full post-edit arrays (e.g. after removing one
     // image while reviewing) — validate shape before writing.
@@ -160,21 +163,27 @@ const putHandler = async (request: Request, context: GuardContext & { params: Pr
         const memberRepo = new MemberRepository();
         const editor = await memberRepo.getById(user.userId);
         const taggedByName = editor?.displayName || user.email || 'Someone';
-        const appUrl = (process.env.NEXT_PUBLIC_APP_URL || '').replace(/\/+$/, '');
-        await TagNotificationService.notifyTaggedMembers({
-          siteId,
-          taggedMemberIds: newlyTagged,
-          taggedByMemberId: user.userId,
-          taggedByName,
-          contentType: 'photo',
-          contentLink: `${appUrl}/app/photos`,
-          imageUrl: photo.imagesWithDimensions[0]?.url,
-        }).catch((err) => console.error('[photos] tag notification failed:', err));
+        try {
+          const appUrl = await getBaseUrlForSite(photo.siteId);
+          TagNotificationService.notifyAfterResponse({
+            siteId: photo.siteId,
+            taggedMemberIds: newlyTagged,
+            taggedByMemberId: user.userId,
+            taggedByName,
+            contentType: 'photo',
+            contentLink: `${appUrl}/app/photos`,
+            imageUrl: photo.imagesWithDimensions[0]?.url,
+          });
+        } catch {
+          console.error(`[mail] kind=tag-photo siteId=${photo.siteId} notification failed`);
+        }
       }
     }
 
     return Response.json({ success: true });
   } catch (error) {
+    const unsupported = unsupportedLocaleResponse(error);
+    if (unsupported) return unsupported;
     console.error('[photos/photoId] PUT error:', error);
     return Response.json(
       { error: 'Failed to update photo' },

@@ -1,3 +1,4 @@
+import { storedLocale } from '@/utils/storedLocale';
 import { getFirestore, Timestamp } from 'firebase-admin/firestore';
 import { initAdmin } from '@/firebase/admin';
 import type { Blessing } from '@/entities/Blessing';
@@ -27,6 +28,7 @@ export class BlessingRepository {
     guestEmail?: string;
   }): Promise<Blessing> {
     const db = this.getDb();
+    const locale = storedLocale(data.locale);
     const now = Timestamp.now();
 
     // Build locales structure for content field
@@ -45,7 +47,7 @@ export class BlessingRepository {
       authorName: data.authorName,
       content: data.content, // Keep for backward compatibility
       locales: {
-        [data.locale]: localeData
+        [locale]: localeData
       },
       taggedMemberIds: data.taggedMemberIds || [],
       createdAt: now,
@@ -174,7 +176,7 @@ export class BlessingRepository {
     if (!updates.locale) {
       throw new Error('locale is required for update');
     }
-    const locale = updates.locale;
+    const locale = storedLocale(updates.locale);
     const data: any = {
       updatedAt: Timestamp.now(),
     };

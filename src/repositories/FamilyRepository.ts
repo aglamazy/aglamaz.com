@@ -71,6 +71,14 @@ export interface SiteInvite {
   redirectPath?: string;
 }
 
+/** The link in a confirmation mail is past its end; the person needs a new one. */
+export class ConfirmationLinkTooOldError extends Error {
+  constructor() {
+    super('Confirmation link is too old');
+    this.name = 'ConfirmationLinkTooOldError';
+  }
+}
+
 export class FamilyRepository {
   private readonly signupRequestsCollection = 'signupRequests';
   private readonly invitesCollection = 'invites';
@@ -475,9 +483,10 @@ export class FamilyRepository {
       const requestDoc = querySnapshot.docs[0];
       const request = requestDoc.data() as SignupRequest;
 
-      // Check if token is expired
-      if (request.expiresAt && new Date(request.expiresAt) < new Date()) {
-        throw new Error('Verification token has expired');
+      // Stored as a Date, read back as a Timestamp. Every request with a link has one.
+      const end: unknown = request.expiresAt;
+      if (!this.isTimestamp(end) || end.toMillis() <= Date.now()) {
+        throw new ConfirmationLinkTooOldError();
       }
 
       // If userId is provided, complete the verification
@@ -505,6 +514,7 @@ export class FamilyRepository {
         ...request
       };
     } catch (error) {
+      if (error instanceof ConfirmationLinkTooOldError) throw error;
       console.error('Error verifying signup request:', error);
       throw new Error('Failed to verify signup request');
     }

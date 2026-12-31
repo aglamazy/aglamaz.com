@@ -24,7 +24,7 @@ function testLegacyEnabledDocPreservesCadence() {
 function testMissingDocReadsAsDocumentedDefaults() {
   const prefs = normalizePreferences('member-1', 'site-1', undefined);
 
-  assert.equal(prefs.magazineCadence, 'monthly');
+  assert.equal(prefs.magazineCadence, 'weekly');
   assert.equal(prefs.inDayRemindersEnabled, true);
   console.log('missing doc reads as documented defaults passed');
 }
@@ -46,10 +46,10 @@ function testNewShapeDocRoundTrips() {
   console.log('new-shape doc round-trips passed');
 }
 
-function testInvalidCadenceFallsBackToMonthly() {
+function testInvalidCadenceFallsBackToWeekly() {
   const prefs = normalizePreferences('member-1', 'site-1', { magazineCadence: 'daily' });
-  assert.equal(prefs.magazineCadence, 'monthly', 'invalid cadence value should fall back to monthly');
-  console.log('invalid cadence falls back to monthly passed');
+  assert.equal(prefs.magazineCadence, 'weekly', 'invalid cadence value should fall back to weekly');
+  console.log('invalid cadence falls back to weekly passed');
 }
 
 function testExplicitNoneIsPreserved() {
@@ -62,5 +62,5 @@ testOldShapeDocReadsAsDocumentedDefaults();
 testLegacyEnabledDocPreservesCadence();
 testMissingDocReadsAsDocumentedDefaults();
 testNewShapeDocRoundTrips();
-testInvalidCadenceFallsBackToMonthly();
+testInvalidCadenceFallsBackToWeekly();
 testExplicitNoneIsPreserved();

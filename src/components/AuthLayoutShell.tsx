@@ -4,10 +4,10 @@ import { useEffect } from 'react';
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
 import { useSiteStore } from '@/store/SiteStore';
-import type { ISite } from '@/entities/Site';
+import type { PublicSite } from '@/entities/Site';
 
 interface AuthLayoutShellProps {
-  siteInfo: ISite | null;
+  siteInfo: PublicSite | null;
   children: React.ReactNode;
 }
 

@@ -1,3 +1,4 @@
+import { unsupportedLocaleResponse } from '@/utils/storedLocale';
 import { withAdminGuard } from '@/lib/withAdminGuard';
 import { GuardContext } from '@/app/api/types';
 import { SiteRepository, SiteNotFoundError } from '@/repositories/SiteRepository';
@@ -60,6 +61,8 @@ const putHandler = async (request: Request, context: GuardContext & { params: { 
 
     return Response.json({ ok: true });
   } catch (error) {
+    const unsupported = unsupportedLocaleResponse(error);
+    if (unsupported) return unsupported;
     console.error('Failed to update site settings', error);
     return Response.json({ error: 'Failed to update site settings' }, { status: 500 });
   }

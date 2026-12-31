@@ -132,14 +132,13 @@ export async function POST(request: Request, { params }: { params: Promise<{ tok
     };
 
     try {
-      const origin = new URL(request.url).origin;
       await adminNotificationService.notify('new_member', {
         siteId: invite.siteId,
         memberId: member.id,
         firstName: member.firstName || member.displayName || pendingClaims.firstName,
         email: decoded.email || body?.email || '',
         role: member.role,
-      }, origin);
+      });
     } catch (notifyError) {
       console.error('[invite][POST] failed to notify admin about new member', notifyError);
     }

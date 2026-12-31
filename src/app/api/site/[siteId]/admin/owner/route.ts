@@ -36,11 +36,25 @@ const handler = async (request: Request, context: GuardContext & { params: Promi
       throw error;
     }
 
-    return Response.json({ ownerUid: user.uid, email: user.email || email.trim() });
+    return Response.json({ hasOwner: true, email: user.email || email.trim() });
   } catch (error) {
     console.error('[admin/owner] failed to update owner', error);
     return Response.json({ error: 'Failed to update admin email' }, { status: 500 });
   }
 };
 
+/** Whether the site has an owner; who it is stays on the server. */
+const getHandler = async (_request: Request, context: GuardContext & { params: Promise<{ siteId: string }> }) => {
+  try {
+    const { siteId } = await context.params;
+    const site = await new SiteRepository().get(siteId);
+    if (!site) return Response.json({ error: 'Site not found' }, { status: 404 });
+    return Response.json({ hasOwner: Boolean(site.ownerUid) });
+  } catch (error) {
+    console.error('[admin/owner] failed to read the owner state', error);
+    return Response.json({ error: 'Failed to read the owner state' }, { status: 500 });
+  }
+};
+
+export const GET = withAdminGuard(getHandler);
 export const POST = withAdminGuard(handler);

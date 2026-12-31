@@ -18,6 +18,7 @@ import { SiteRepository } from '@/repositories/SiteRepository';
 import { periodKeyFor } from '@/repositories/DigestSendRepository';
 import { resolveDigestRecipients } from '@/services/DigestSendPlanService';
 import { executeDigestSend } from '@/services/DigestSendExecutionService';
+import { mailErrorText } from '@/utils/mailLog';
 import { pingSendFlow } from '@/services/DeadmanPing';
 import { reportCronSchedulerRejected } from '@/services/CronAuthReport';
 import type { UnifiedMagazineCadence } from '@/repositories/NotificationPreferencesRepository';
@@ -102,7 +103,7 @@ async function getHandler(request: NextRequest) {
       skipped += result.skipped;
       failed += result.failed;
       for (const { memberId, error } of result.errors) {
-        console.error(`[cron/digest] error sending to member=${memberId} site=${siteId}:`, error);
+        console.error(`[cron/digest] error sending to member=${memberId} site=${siteId}: ${mailErrorText(error)}`);
       }
 
       console.log(

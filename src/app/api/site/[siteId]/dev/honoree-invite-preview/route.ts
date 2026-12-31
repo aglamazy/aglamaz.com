@@ -1,3 +1,4 @@
+import { getBaseUrlForSite } from '@/utils/serverUrls';
 // TEMPORARY - for composing the honoree-invite email template live against real site
 // data (Agla, 2026-07-22). Remove once the format is settled. Renders the exact HTML
 // BlessingInviteTemplateService produces - real template code, placeholder magic-link
@@ -31,9 +32,12 @@ const getHandler = async (request: Request, context: GuardContext) => {
   const siteName = resolveDigestSiteName(site, LOCALE, siteId);
   const member = context.member as { firstName?: string; displayName?: string; email?: string };
   const authorName = member.firstName || member.displayName || member.email || 'משפחה';
-  const blessingLinkUrl = new URL('/public/blessing-view/PREVIEW-TOKEN', url.origin).toString();
+  const siteBaseUrl = await getBaseUrlForSite(siteId);
+  const blessingLinkUrl = new URL('/public/blessing-view/PREVIEW-TOKEN', siteBaseUrl).toString();
 
   const { html } = buildHonoreeInviteEmail({
+    to: 'preview@example.test',
+    siteBaseUrl,
     locale: LOCALE,
     siteName,
     honoreeName,

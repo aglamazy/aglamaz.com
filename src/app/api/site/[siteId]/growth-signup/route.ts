@@ -34,7 +34,7 @@ export async function POST(
     }
 
     if (spamProbability >= 50) {
-      console.log('Blocked spam growth-signup submission', { email, siteId, honeyputValue, timeToSubmitMs, spamProbability });
+      console.log('Blocked spam growth-signup submission', { siteId, honeyputValue, timeToSubmitMs, spamProbability });
       return NextResponse.json({ success: true });
     }
 

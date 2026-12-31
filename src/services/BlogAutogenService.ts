@@ -138,18 +138,13 @@ export class BlogAutogenService {
     // safely created (mirrors the author-notification try/catch in
     // src/app/api/review/[token]/route.ts).
     await notifyAdminsOfPendingBlogReview({
-      siteId,
+      siteId: post.siteId,
       postId: post.id,
       postTitle: draft.title,
       reviewToken,
       sendType: 'blog-autogen-admin',
-      subject: `New auto-drafted blog post for ${siteName}`,
-      paragraphs: [
-        `We drafted a new blog post for ${siteName} based on this month's family activity: "${draft.title}".`,
-        'Please review it before it goes public - nothing is published until you approve it.',
-      ],
     }).catch((err) => {
-      console.error(`[BlogAutogenService] admin notification failed for site ${siteId}:`, err);
+      console.error(`[mail] kind=blog-autogen-admin siteId=${siteId} error=${err instanceof Error ? err.name : 'UnknownError'}`);
     });
 
     return { siteId, periodKey, outcome: 'created', postId: post.id };

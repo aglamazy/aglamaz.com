@@ -48,6 +48,7 @@ export async function resolveDigestRecipients(
     throw new Error(`Site ${siteId} not found`);
   }
   if (!site.defaultLocale) {
+    console.error(`[mail] kind=digest siteId=${siteId} error=SiteDefaultLocaleMissingError`);
     throw new SiteDefaultLocaleMissingError(siteId);
   }
 

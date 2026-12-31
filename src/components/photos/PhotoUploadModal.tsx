@@ -1,5 +1,6 @@
 'use client';
 
+import { refusedLanguageText } from '@/utils/saveError';
 import { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { X, Upload, Loader2 } from 'lucide-react';
@@ -194,7 +195,7 @@ export default function PhotoUploadModal({ isOpen, onClose, onSuccess }: PhotoUp
       onClose();
     } catch (err) {
       console.error('Upload failed:', err);
-      setError((err as Error).message || t('uploadFailed') || 'Upload failed');
+      setError(refusedLanguageText(err, t) || (err as Error).message || t('uploadFailed') || 'Upload failed');
     } finally {
       setSaving(false);
       setUploading(false);

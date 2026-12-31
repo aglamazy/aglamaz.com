@@ -1,3 +1,4 @@
+import { storedLocale } from '@/utils/storedLocale';
 import { FieldValue, getFirestore, Timestamp } from 'firebase-admin/firestore';
 import { initAdmin } from '../firebase/admin';
 import type { AnniversaryEvent, AnniversaryType } from '@/entities/Anniversary';
@@ -59,6 +60,7 @@ export class AnniversaryRepository {
     honoreeEmail?: string;
   }): Promise<AnniversaryEvent> {
     const db = this.getDb();
+    const locale = storedLocale(eventData.locale);
     const now = Timestamp.now();
     const eventDate = Timestamp.fromDate(eventData.date);
     const calendarSystem = resolveCalendarSystem(eventData.calendarSystem, eventData.useHebrew);
@@ -86,7 +88,7 @@ export class AnniversaryRepository {
       deletedAt: null,
       imageUrl: eventData.imageUrl || '',
       locales: {
-        [eventData.locale]: localeData
+        [locale]: localeData
       },
       createdAt: now,
     };
@@ -286,7 +288,7 @@ export class AnniversaryRepository {
     if (!updates.locale) {
       throw new Error('locale is required for update');
     }
-    const locale = updates.locale;
+    const locale = storedLocale(updates.locale);
     const data: any = {};
 
     // Handle localized name field

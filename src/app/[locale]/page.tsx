@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import LandingPage from '@/components/home/LandingPage';
 import UnderConstruction from '@/components/UnderConstruction';
 import { fetchSiteInfo, fetchPlatformDescription, fetchSiteDescription } from '@/firebase/admin';
+import { toPublicSite } from '@/entities/Site';
 import { resolveSiteId, resolveSiteIdWithOverride } from '@/utils/resolveSiteId';
 import { headers } from 'next/headers';
 import { DEFAULT_LOCALE, SUPPORTED_LOCALES } from '@/i18n';
@@ -119,7 +120,7 @@ export default async function HomePage({ params, searchParams }: HomePageProps) 
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd }} />
       <LandingPage
-        siteInfo={siteInfo}
+        siteInfo={toPublicSite(siteInfo)}
         siteDescription={siteDescription}
         platformDescription={platformDescription}
         lang={locale}

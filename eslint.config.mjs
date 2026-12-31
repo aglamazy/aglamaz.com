@@ -2,7 +2,7 @@ import tsParser from "@typescript-eslint/parser";
 
 export default [
   {
-    ignores: ["node_modules/**", ".next/**", "out/**", "build/**", "dist/**", ".turbo/**"]
+    ignores: ["node_modules/**", ".next/**", "out/**", "build/**", "dist/**", ".turbo/**", "mobile/**"]
   },
   // Enforce app structure - only allow pages in specific sections
   {

@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { FamilyRepository } from '../../../../repositories/FamilyRepository';
+import { ConfirmationLinkTooOldError, FamilyRepository } from '../../../../repositories/FamilyRepository';
 
 export async function POST(request: NextRequest) {
   try {
@@ -28,6 +28,9 @@ export async function POST(request: NextRequest) {
     });
 
   } catch (error) {
+    if (error instanceof ConfirmationLinkTooOldError) {
+      return NextResponse.json({ error: error.message, code: 'signup/link-too-old' }, { status: 410 });
+    }
     console.error('Token verification error:', error);
     return NextResponse.json(
       { error: error instanceof Error ? error.message : 'Verification failed' },

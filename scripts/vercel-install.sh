@@ -3,7 +3,7 @@
 #
 # The private agents-* libs (agents-observe) are github:aglamazy/* git dependencies. Vercel has no SSH key
 # for those repos, and npm resolves them over git regardless of the protocol in package.json, so the build
-# rewrites GitHub URLs to carry a short-lived GitHub App installation token before `npm install` runs.
+# rewrites GitHub URLs to carry a short-lived GitHub App installation token before `npm ci` runs.
 # Design and rationale: AgentsHead/Octopus/docs/design-1913-vercel-private-npm-app-token.md (section 2).
 #
 # Auth: GitHub App "ah-deploy-agents" - a fresh 1-hour installation token is minted at deploy time by
@@ -44,4 +44,4 @@ git config --global "url.${REWRITE}.insteadOf" "ssh://git@github.com/"
 git config --global --add "url.${REWRITE}.insteadOf" "git@github.com:"
 git config --global --add "url.${REWRITE}.insteadOf" "https://github.com/"
 
-npm install
+npm ci

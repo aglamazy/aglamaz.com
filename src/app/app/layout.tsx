@@ -7,6 +7,7 @@ import { RT_SESSION } from '@/auth/cookies';
 import I18nProvider from '@/components/I18nProvider';
 import { resolveLocaleForPrivateRoutes } from '@/utils/resolveLocale';
 import { fetchSiteInfo } from '@/firebase/admin';
+import { toPublicSite } from '@/entities/Site';
 import { stripScriptTags } from '@/utils/jsonld';
 
 interface AppLayoutProps {
@@ -57,7 +58,7 @@ export default async function RootLayout({ children }: AppLayoutProps) {
   // Fetch site info with resolved locale for client-side hydration
   let siteInfo = null;
   try {
-    siteInfo = siteId ? await fetchSiteInfo(siteId, baseLocale) : null;
+    siteInfo = toPublicSite(siteId ? await fetchSiteInfo(siteId, baseLocale) : null);
   } catch (error) {
     console.error('Failed to fetch site info:', error);
     // Don't throw - let the app render with null siteInfo
@@ -71,7 +72,7 @@ export default async function RootLayout({ children }: AppLayoutProps) {
         <>
           {/* Inject server-side data for client-side hydration. Plain JSON, not an assignment
               statement: this data is read via textContent + JSON.parse (see the store
-              hydrateFromWindow()s), not by relying on the <script> executing - it never does
+              hydrateFromDom() calls), not by relying on the <script> executing - it never does
               on a client-side (soft) navigation. */}
           <script
             id="__SITE_INFO__"

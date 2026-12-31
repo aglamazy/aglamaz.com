@@ -1,3 +1,5 @@
+import { unsupportedLocaleResponse } from '@/utils/storedLocale';
+import { getBaseUrlForSite } from '@/utils/serverUrls';
 import { withMemberGuard } from '@/lib/withMemberGuard';
 import { BlessingPageRepository } from '@/repositories/BlessingPageRepository';
 import { BlessingRepository } from '@/repositories/BlessingRepository';
@@ -111,21 +113,27 @@ const postHandler = async (request: Request, context: GuardContext & { params: P
     });
 
     if (validTaggedMemberIds.length) {
-      const appUrl = (process.env.NEXT_PUBLIC_APP_URL || '').replace(/\/+$/, '');
-      const event = await new AnniversaryRepository().getById(blessingPage.eventId);
-      await TagNotificationService.notifyTaggedMembers({
-        siteId,
-        taggedMemberIds: validTaggedMemberIds,
-        taggedByMemberId: user.userId,
-        taggedByName: authorName,
-        contentType: 'blessing',
-        contentLink: `${appUrl}/app/blessing/${blessingPage.slug}`,
-        imageUrl: event?.imageUrl,
-      }).catch((err) => console.error('[blessings] tag notification failed:', err));
+      try {
+        const appUrl = await getBaseUrlForSite(blessing.siteId);
+        const event = await new AnniversaryRepository().getById(blessingPage.eventId);
+        TagNotificationService.notifyAfterResponse({
+          siteId: blessing.siteId,
+          taggedMemberIds: validTaggedMemberIds,
+          taggedByMemberId: user.userId,
+          taggedByName: authorName,
+          contentType: 'blessing',
+          contentLink: `${appUrl}/app/blessing/${blessingPage.slug}`,
+          imageUrl: event?.imageUrl,
+        });
+      } catch {
+        console.error(`[mail] kind=tag-blessing siteId=${blessing.siteId} notification failed`);
+      }
     }
 
     return Response.json({ blessing }, { status: 201 });
   } catch (error) {
+    const unsupported = unsupportedLocaleResponse(error);
+    if (unsupported) return unsupported;
     console.error(error);
     return Response.json({ error: 'Failed to create blessing' }, { status: 500 });
   }

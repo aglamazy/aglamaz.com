@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { contactRepository } from '@/repositories/ContactRepository';
+import { readOutsiderInput } from '@/lib/outsiderInput';
 import { adminNotificationService } from '@/services/AdminNotificationService';
 
 export async function POST(
@@ -14,10 +15,12 @@ export async function POST(
       return NextResponse.json({ error: 'Site ID is required' }, { status: 400 });
     }
 
-    const { name, email, message, honeyputValue, timeToSubmitMs } = await req.json();
-    if (!name || !email || !message) {
-      return NextResponse.json({ error: 'Missing fields' }, { status: 400 });
+    const { name: typedName, email: typedEmail, message: typedMessage, honeyputValue, timeToSubmitMs } = await req.json();
+    const input = readOutsiderInput({ name: typedName, email: typedEmail, message: typedMessage });
+    if (!input.values) {
+      return NextResponse.json({ error: input.error }, { status: 400 });
     }
+    const { name, email, message } = input.values;
     let spamProbability = 0;
     if (typeof honeyputValue === 'string' && honeyputValue.trim().length > 0) {
       spamProbability += 50;
@@ -33,9 +36,6 @@ export async function POST(
 
     if (spamProbability >= 50) {
       console.log('Blocked spam submission', {
-        name,
-        email,
-        message,
         honeyputValue,
         timeToSubmitMs,
         spamProbability,
@@ -43,8 +43,7 @@ export async function POST(
       return NextResponse.json({ success: true });
     }
     const saved = await contactRepository.addContactMessage({ name, email, message, siteId });
-    const origin = new URL(req.url).origin;
-    await adminNotificationService.notify('contact_form', { name, email, message, siteId }, origin);
+    await adminNotificationService.notify('contact_form', { name, email, message, siteId });
     return NextResponse.json({ success: true, data: saved });
   } catch (err) {
     console.error('Contact form error:', err);

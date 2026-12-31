@@ -8,7 +8,6 @@ import { Users, CheckCircle, XCircle, Loader2, AlertCircle, Clock, Mail, ShieldC
 import { useUserStore } from '@/store/UserStore';
 import { useSiteStore } from '@/store/SiteStore';
 import type { IUser } from '@/entities/User';
-import type { ISite } from '@/entities/Site';
 import { useTranslation } from 'react-i18next';
 import { apiFetch } from '@/utils/apiFetch';
 import { ApiRoute } from '@/entities/Routes';
@@ -35,7 +34,7 @@ export default function PendingMembersPage() {
   const [actionLoading, setActionLoading] = useState<string | null>(null);
   const [message, setMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
   const user = useUserStore((state) => state.user) as IUser | null;
-  const site = useSiteStore((state) => state.siteInfo) as ISite | null;
+  const site = useSiteStore((state) => state.siteInfo);
   const { t, i18n } = useTranslation();
   const dir = i18n.dir();
 

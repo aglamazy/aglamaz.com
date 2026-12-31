@@ -3,7 +3,7 @@ import { BlogRepository } from '@/repositories/BlogRepository';
 import { TranslationService } from '@/services/TranslationService';
 import { normalizeLang } from '@/services/LocalizationService';
 import { checkRateLimit } from '@/lib/rateLimit';
-import { SUPPORTED_LOCALES } from '@/i18n';
+import { toSupportedLocale } from '@/shared/i18n/appLocale';
 
 export const dynamic = 'force-dynamic';
 
@@ -41,9 +41,8 @@ export async function POST(req: NextRequest) {
       return Response.json({ error: 'Missing postId or lang' }, { status: 400 });
     }
 
-    const targetLocale = lang.toLowerCase();
-    const base = normalizeLang(targetLocale) || targetLocale;
-    if (!SUPPORTED_LOCALES.includes(base)) {
+    const base = toSupportedLocale(lang);
+    if (!base) {
       return Response.json({ error: 'Unsupported locale' }, { status: 400 });
     }
 
@@ -65,13 +64,12 @@ export async function POST(req: NextRequest) {
     }
 
     const locales = post.locales || {};
-    const hasExact = locales[targetLocale]?.title && locales[targetLocale]?.content;
     const hasBase = Object.entries(locales).some(([key, value]) => {
       if (!value?.title || !value?.content) return false;
       return normalizeLang(key) === base;
     });
     const primaryBase = normalizeLang(post.primaryLocale);
-    if (hasExact || hasBase || base === primaryBase) {
+    if (hasBase || base === primaryBase) {
       return Response.json({ ok: true, already: true });
     }
 
@@ -105,7 +103,7 @@ export async function POST(req: NextRequest) {
       from: normalizeLang(primary) || primary,
       to: base,
     });
-    await repo.addTranslation(post.id, targetLocale, {
+    await repo.addTranslation(post.id, base, {
       title: result.title,
       content: result.content,
       engine: 'gpt',

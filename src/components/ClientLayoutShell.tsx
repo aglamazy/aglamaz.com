@@ -18,7 +18,7 @@ import ClientDesktopShell from '@/components/ClientDesktopShell';
 import ClientMobileShell from '@/components/ClientMobileShell';
 import { apiFetch } from '@/utils/apiFetch';
 import { ApiRoute } from '@/entities/Routes';
-import { ISite } from '@/entities/Site';
+import { PublicSite } from '@/entities/Site';
 import ReadOnlyBanner from '@/components/ReadOnlyBanner';
 import { sendDebugAuthReport } from '@/utils/debugAuthReportClient';
 
@@ -27,13 +27,13 @@ interface ClientLayoutShellProps {
 }
 
 export default function ClientLayoutShell({ children }: ClientLayoutShellProps) {
-  const { user, loading, logout, checkAuth, hydrateFromWindow: hydrateUser } = useUserStore();
+  const { user, loading, logout, checkAuth, hydrateFromDom: hydrateUser } = useUserStore();
   const siteInfo = useSiteStore((state) => state.siteInfo);
-  const hydrateSiteInfo = useSiteStore((state) => state.hydrateFromWindow);
+  const hydrateSiteInfo = useSiteStore((state) => state.hydrateFromDom);
   const member = useMemberStore((state) => state.member);
-  const hydrateMemberInfo = useMemberStore((state) => state.hydrateFromWindow);
+  const hydrateMemberInfo = useMemberStore((state) => state.hydrateFromDom);
   const isReadOnly = useReadOnlyStore((state) => state.isReadOnly);
-  const hydrateReadOnly = useReadOnlyStore((state) => state.hydrateFromWindow);
+  const hydrateReadOnly = useReadOnlyStore((state) => state.hydrateFromDom);
   const router = useRouter();
   const { t, i18n } = useTranslation();
   const { isOpen: isLoginOpen, close: closeLogin, open: openLogin } = useLoginModalStore();
@@ -132,7 +132,7 @@ export default function ClientLayoutShell({ children }: ClientLayoutShellProps) 
     // Fetch localized site from API (only on actual locale change)
     const fetchLocalizedSite = async () => {
       try {
-        const data = await apiFetch<ISite>(ApiRoute.SITE_PUBLIC_INFO, {
+        const data = await apiFetch<PublicSite>(ApiRoute.SITE_PUBLIC_INFO, {
           queryParams: { locale: i18n.language },
         });
         cacheSiteForLocale(i18n.language, data);

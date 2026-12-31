@@ -4,7 +4,7 @@ import ArrowCTA from '@/components/ArrowCTA';
 import { Card, CardContent } from '../ui/card';
 import { Button } from '../ui/button';
 import GrowthSignupForm from './GrowthSignupForm';
-import type { ISite } from '@/entities/Site';
+import type { PublicSite } from '@/entities/Site';
 import { getServerT } from '@/utils/serverTranslations';
 import { cleanJsonLd, stripScriptTags } from '@/utils/jsonld';
 import { getPlatformName } from '@/utils/platformName';
@@ -26,7 +26,7 @@ interface TranslationEntry {
 }
 
 interface LandingPageProps {
-  siteInfo: ISite | null;
+  siteInfo: PublicSite | null;
   siteDescription: any;
   platformDescription: PlatformDescription | null;
   lang: string;
@@ -82,13 +82,10 @@ export default async function LandingPage({ siteInfo, siteDescription, platformD
   const isRTL = normalizedLang === 'he' || normalizedLang === 'ar';
   const siteInfoRecord = (siteInfo ?? {}) as Record<string, unknown>;
 
-  // ISite already has flattened fields for convenient access
+  // PublicSite already has flattened fields for convenient access
   const siteName = siteInfo?.name?.trim();
 
-  const siteDescriptionBase = toRichTextDoc(
-    siteDescription,
-    siteInfo?.locales?.[normalizedLang]?.name ? normalizedLang : 'en'
-  );
+  const siteDescriptionBase = toRichTextDoc(siteDescription, 'en');
   const siteDescriptionDoc = siteDescriptionBase
     ? getLocalizedDocument(siteDescriptionBase, lang, ['title', 'content'])
     : null;
@@ -102,13 +99,6 @@ export default async function LandingPage({ siteInfo, siteDescription, platformD
   const platformTitle = platformDescriptionDoc?.title ?? '';
   const platformContent = platformDescriptionDoc?.content ?? '';
 
-  const alternateNames = Array.from(
-    new Set(
-      Object.values(siteInfo?.locales ?? {})
-        .map((locale) => (locale?.name ? locale.name.trim() : null))
-        .filter((value): value is string => Boolean(value && value !== siteName))
-    )
-  );
   const sameAs = Array.isArray(siteInfoRecord.sameAs)
     ? (siteInfoRecord.sameAs as unknown[])
         .filter((value): value is string => typeof value === 'string' && /^https?:\/\//.test(value))
@@ -116,7 +106,7 @@ export default async function LandingPage({ siteInfo, siteDescription, platformD
 
   const heroTitle = t('welcomeToSite', { name: siteName }) as string;
 
-  // ISite already has flattened aboutFamily for convenient access (localized by SiteRepository)
+  // PublicSite already has flattened aboutFamily for convenient access (localized by SiteRepository)
   const aboutFamily = siteInfo?.aboutFamily;
 
   const secondarySubtitle = t('createYourFamilySite') as string;
@@ -169,7 +159,6 @@ export default async function LandingPage({ siteInfo, siteDescription, platformD
     '@id': resolvedBaseUrl ? `${resolvedBaseUrl}/#organization` : undefined,
     name: siteName,
     url: resolvedBaseUrl,
-    alternateName: alternateNames.length ? alternateNames : undefined,
     description: aboutFamily,
     sameAs: sameAs.length ? sameAs : undefined,
     foundingDate: resolveIsoDate(siteInfoRecord.createdAt),
@@ -182,7 +171,6 @@ export default async function LandingPage({ siteInfo, siteDescription, platformD
     '@id': resolvedBaseUrl ? `${resolvedBaseUrl}/#website` : undefined,
     url: resolvedBaseUrl,
     name: siteName,
-    alternateName: alternateNames.length ? alternateNames : undefined,
     description: aboutFamily,
     inLanguage: normalizedLang,
     publisher: resolvedBaseUrl ? { '@id': `${resolvedBaseUrl}/#organization` } : undefined,

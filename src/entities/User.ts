@@ -1,14 +1,8 @@
-import {apiFetchSilent} from "@/utils/apiFetch";
+import { apiFetchSilent } from '@/utils/apiFetch';
+export type { IUser } from '@/shared/entities/User';
+import type { IUser } from '@/shared/entities/User';
 
-export interface IUser {
-  email: string;
-  email_verified: boolean;
-  name: string;
-  picture: string;
-  user_id: string;
-  needsCredentialSetup?: boolean;
-}
-
+/** Web-only endpoint adapter; the user entity itself lives in shared. */
 export class User {
   static async me(): Promise<IUser | null> {
     try {

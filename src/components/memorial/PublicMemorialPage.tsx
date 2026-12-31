@@ -1,5 +1,8 @@
 'use client';
 
+import { ApiError } from '@/shared/api/client';
+import { refusedLanguageText } from '@/utils/saveError';
+import { OUTSIDER_LIMITS } from '@/constants/outsiderLimits';
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useTranslation } from 'react-i18next';
@@ -62,7 +65,8 @@ export default function PublicMemorialPage({ blessingPage, event, blessings: ini
         }),
       });
       if (!res.ok) {
-        throw new Error(`HTTP ${res.status}`);
+        const refusal = await res.json().catch(() => null);
+        throw new ApiError(res.status, res.statusText, refusal?.code);
       }
       const data = await res.json();
       if (data.blessing) {
@@ -76,7 +80,7 @@ export default function PublicMemorialPage({ blessingPage, event, blessings: ini
       setJustSubmitted(true);
     } catch (err) {
       console.error('Failed to submit public blessing:', err);
-      setSubmitError(t('errorOccurred'));
+      setSubmitError(refusedLanguageText(err, t) ?? t('errorOccurred'));
     } finally {
       setSubmitting(false);
     }
@@ -222,7 +226,7 @@ export default function PublicMemorialPage({ blessingPage, event, blessings: ini
                     onChange={(e) => setGuestName(e.target.value)}
                     placeholder={t('guestNamePlaceholder')}
                     className="w-full border border-gray-300 dark:border-gray-600 rounded-lg px-3 py-2 bg-white dark:bg-gray-700"
-                    maxLength={100}
+                    maxLength={OUTSIDER_LIMITS.name}
                   />
                 </div>
                 <div className="mb-3">
@@ -232,7 +236,7 @@ export default function PublicMemorialPage({ blessingPage, event, blessings: ini
                     onChange={(e) => setGuestEmail(e.target.value)}
                     placeholder={t('guestEmailPlaceholder')}
                     className="w-full border border-gray-300 dark:border-gray-600 rounded-lg px-3 py-2 bg-white dark:bg-gray-700"
-                    maxLength={200}
+                    maxLength={OUTSIDER_LIMITS.email}
                   />
                 </div>
                 {/* Honeypot — hidden from real visitors via CSS, left blank by them; a filled value is a strong bot signal. */}
@@ -251,7 +255,7 @@ export default function PublicMemorialPage({ blessingPage, event, blessings: ini
                     onChange={(e) => setGuestContent(e.target.value)}
                     placeholder={t(isMemorial ? 'writeMemoryPlaceholder' : 'writeBlessingPlaceholder')}
                     rows={5}
-                    maxLength={5000}
+                    maxLength={OUTSIDER_LIMITS.message}
                     className="w-full border border-gray-300 dark:border-gray-600 rounded-lg px-3 py-2 bg-white dark:bg-gray-700"
                   />
                 </div>

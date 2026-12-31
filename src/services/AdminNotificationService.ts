@@ -1,19 +1,12 @@
 import { emailService } from '@/services/EmailService';
-import { notificationRepository, AdminNotification } from '../repositories/NotificationRepository';
-import { fetchSiteInfo, adminAuth } from '../firebase/admin';
-import { DEFAULT_LOCALE } from '@/i18n';
-import { getUrl, AppRoute } from '@/utils/serverUrls';
-import path from 'path';
-import pug from 'pug';
+import { notificationRepository, type AdminNotification } from '../repositories/NotificationRepository';
+import { adminAuth } from '../firebase/admin';
+import { SiteRepository } from '@/repositories/SiteRepository';
+import { resolveDigestSiteName } from './DigestTemplateService';
+import { getBaseUrlForSite, getUrl, AppRoute } from '@/utils/serverUrls';
+import { resolveAccountMailLocale, buildContactFormEmail, buildPendingMemberEmail, buildNewMemberEmail, buildGuestBlessingEmail, type AdminMailType, type AdminMailOptions } from './AccountMailTemplates';
 
-export type NotificationEventType = 'contact_form' | 'pending_member' | 'new_member' | 'guest_blessing';
-
-const subjectByType: Record<NotificationEventType, string> = {
-  contact_form: 'New contact form submission',
-  pending_member: 'Pending member awaiting approval',
-  new_member: 'New member joined!',
-  guest_blessing: 'A visitor left a memory on your memorial page',
-};
+export type NotificationEventType = AdminMailType;
 
 export class AdminNotificationService {
   private async queueNotification(eventType: NotificationEventType, payload: any, siteUrl?: string) {
@@ -21,69 +14,51 @@ export class AdminNotificationService {
     return notificationRepository.addNotification({ eventType, payload: payloadWithUrl });
   }
 
-  private async getAdminEmail(siteId?: string): Promise<string | null> {
-    const siteInfo = await fetchSiteInfo(siteId, DEFAULT_LOCALE);
-    const ownerUid = (siteInfo as any)?.ownerUid;
-    if (!ownerUid) {
-      console.warn('[AdminNotificationService] Site owner UID not found, skipping email');
-      return null;
-    }
-    try {
-      const userRecord = await adminAuth().getUser(ownerUid);
-      return userRecord.email || null;
-    } catch (error) {
-      console.error('Failed to fetch admin user:', error);
-      return null;
-    }
-  }
-
   private async sendImmediate(notification: AdminNotification) {
-    const siteId = (notification.payload as any)?.siteId as string | undefined;
-    const adminEmail = await this.getAdminEmail(siteId);
-    if (!adminEmail) {
-      console.warn('Admin email not found, skipping email');
-      return;
-    }
-
-    const subject = subjectByType[notification.eventType] ?? 'New notification';
-    let html: string;
-    try {
-      html = await this.renderTemplate(notification);
-    } catch (error) {
-      console.error('Failed to render template:', error);
-      html = `<p>A new ${notification.eventType.replace('_', ' ')} event occurred.</p><pre>${JSON.stringify(notification.payload, null, 2)}</pre>`;
-    }
-    await emailService.send({ kind: 'admin-notification', carrier: 'gmail', siteId, to: adminEmail, subject, html });
-  }
-
-  private async renderTemplate(notification: AdminNotification) {
-    const templateDir = path.join(process.cwd(), 'src', 'templates', 'admin-notifications');
-    const file = path.join(templateDir, `${notification.eventType}.pug`);
-
-    const siteId = (notification.payload as any)?.siteId;
-    if (!siteId) {
-      throw new Error('siteId is required in notification payload for URL generation');
-    }
-
-    // Generate URLs using the centralized utility
-    const urls = {
-      adminSiteMembers: await getUrl(AppRoute.ADMIN_SITE_MEMBERS, siteId),
-      adminPendingMembers: await getUrl(AppRoute.ADMIN_PENDING_MEMBERS, siteId),
-      adminDashboard: await getUrl(AppRoute.ADMIN_DASHBOARD, siteId),
+    const payload = notification.payload;
+    const siteId = payload?.siteId;
+    if (!siteId) throw new Error('Site ID missing');
+    const site = await new SiteRepository().get(siteId);
+    if (!site?.ownerUid) throw new Error('Site owner missing');
+    const owner = await adminAuth().getUser(site.ownerUid);
+    if (!owner.email) throw new Error('Site owner email missing');
+    const locale = resolveAccountMailLocale(undefined, site.defaultLocale);
+    const siteBaseUrl = await getBaseUrlForSite(siteId);
+    const options: AdminMailOptions = {
+      to: owner.email, locale, siteName: resolveDigestSiteName(site, locale, siteId), siteBaseUrl,
     };
-
-    const data = { ...notification.payload, ...urls } as any;
-    delete data.siteId;
-    delete data.userId;
-    delete data.siteUrl; // Remove old siteUrl
-
-    return pug.renderFile(file, data);
+    let message;
+    switch (notification.eventType) {
+      case 'contact_form':
+        message = buildContactFormEmail({ ...options, name: payload.name, email: payload.email, message: payload.message });
+        break;
+      case 'pending_member':
+        message = buildPendingMemberEmail({ ...options, name: payload.firstName, email: payload.email,
+          actionUrl: await getUrl(AppRoute.ADMIN_PENDING_MEMBERS, siteId) });
+        break;
+      case 'new_member':
+        message = buildNewMemberEmail({ ...options, name: payload.firstName, email: payload.email, role: payload.role,
+          actionUrl: await getUrl(AppRoute.ADMIN_SITE_MEMBERS, siteId) });
+        break;
+      case 'guest_blessing':
+        message = buildGuestBlessingEmail({ ...options, name: payload.authorName, email: payload.guestEmail, message: payload.content,
+          actionUrl: await getUrl(AppRoute.ADMIN_DASHBOARD, siteId) });
+        break;
+      default:
+        throw new Error('Unknown admin notification type');
+    }
+    await emailService.send({ ...message, kind: 'admin-notification', carrier: 'gmail', siteId, to: owner.email, lang: locale });
   }
 
   async notify(eventType: NotificationEventType, payload: any, siteUrl?: string) {
-    const notification = await this.queueNotification(eventType, payload, siteUrl);
-    await this.sendImmediate(notification);
-    return notification;
+    // Notification failures must not undo a contact submission or a completed sign-up.
+    try {
+      const notification = await this.queueNotification(eventType, payload, siteUrl);
+      await this.sendImmediate(notification);
+      return notification;
+    } catch (error) {
+      console.error(`[mail] kind=${eventType} siteId=${payload?.siteId} error=${error instanceof Error ? error.name : 'UnknownError'}`);
+    }
   }
 }
 export const adminNotificationService = new AdminNotificationService();

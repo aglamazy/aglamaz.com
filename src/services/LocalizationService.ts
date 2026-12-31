@@ -19,6 +19,8 @@ export {
 
 import type { LocalizableDocument } from './LocalizationService.client';
 import { getMostRecentFieldVersion } from './LocalizationService.client';
+import { toSupportedLocale } from '@/shared/i18n/appLocale';
+import { storedLocale } from '@/utils/storedLocale';
 
 /**
  * Saves localized content to Firestore
@@ -29,7 +31,7 @@ import { getMostRecentFieldVersion } from './LocalizationService.client';
  *
  * @param docRef - Firestore document reference
  * @param document - Current document state
- * @param locale - Locale being saved
+ * @param requestedLocale - Locale being saved; refused if it is not one of the site's languages
  * @param updates - Fields to update with their values
  * @param source - Source of the update ('manual' for user input, 'gpt' for auto-translation)
  * @param timestamp - Timestamp for the update
@@ -38,11 +40,12 @@ import { getMostRecentFieldVersion } from './LocalizationService.client';
 export async function saveLocalizedContent<TDoc extends LocalizableDocument & Record<string, any>>(
   docRef: FirebaseFirestore.DocumentReference,
   document: TDoc,
-  locale: string,
+  requestedLocale: string,
   updates: Record<string, any>,
   source: 'manual' | 'gpt' | 'other',
   timestamp: any
 ): Promise<TDoc> {
+  const locale = storedLocale(requestedLocale);
   const { buildLocalizedUpdate } = await import('./LocalizationService.client');
   const localizedUpdates = buildLocalizedUpdate(document, locale, updates, source, timestamp);
 
@@ -80,10 +83,11 @@ export async function saveLocalizedContent<TDoc extends LocalizableDocument & Re
 /**
  * Ensures a document has content in the requested locale.
  * If content doesn't exist, translates it Just-In-Time from the most recent version.
+ * A locale that is not one of the site's languages leaves the document as it is.
  *
  * @param document - The document to ensure locale for
  * @param docRef - Firestore document reference
- * @param locale - Target locale
+ * @param requestedLocale - Target locale
  * @param fields - Fields to ensure/translate
  * @param translateFn - Translation function (optional, uses TranslationService if not provided)
  * @returns Updated document with locale ensured
@@ -91,13 +95,12 @@ export async function saveLocalizedContent<TDoc extends LocalizableDocument & Re
 export async function ensureLocale<TDoc extends LocalizableDocument & Record<string, any>>(
   document: TDoc,
   docRef: FirebaseFirestore.DocumentReference,
-  locale: string,
+  requestedLocale: string,
   fields: string[],
   translateFn?: (text: string, from: string, to: string) => Promise<string | undefined>
 ): Promise<TDoc> {
-  const { normalizeLang } = await import('./LocalizationService.client');
-  const normalizedLocale = normalizeLang(locale);
-  if (!normalizedLocale) {
+  const locale = toSupportedLocale(requestedLocale);
+  if (!locale) {
     return document;
   }
 

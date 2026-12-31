@@ -13,7 +13,7 @@ import styles from './ClientLayoutShell.module.css';
 import { ShellKindProvider } from '@/hooks/useAddAction';
 import type { IUser } from '@/entities/User';
 import type { IMember } from '@/entities/Member';
-import type { ISite } from '@/entities/Site';
+import type { PublicSite } from '@/entities/Site';
 
 interface ModalControls {
   isLoginOpen: boolean;
@@ -32,7 +32,7 @@ interface ClientDesktopShellProps extends ModalControls {
   handleLogout: () => Promise<void>;
   user: IUser | null;
   member: IMember | null;
-  siteInfo: ISite | null;
+  siteInfo: PublicSite | null;
   children: React.ReactNode;
 }
 

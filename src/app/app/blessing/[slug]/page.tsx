@@ -1,5 +1,6 @@
 'use client';
 
+import { refusedLanguageText } from '@/utils/saveError';
 import { useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
 import { useTranslation } from 'react-i18next';
@@ -361,7 +362,7 @@ export default function BlessingPage() {
                     await fetchBlessings(blessingPage.id);
                   } catch (err) {
                     console.error('Failed to save blessing:', err);
-                    alert(t('errorOccurred'));
+                    alert(refusedLanguageText(err, t) ?? t('errorOccurred'));
                   } finally {
                     setSubmitting(false);
                   }

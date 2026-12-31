@@ -1,17 +1,17 @@
 'use client';
 import { create } from 'zustand';
-import { ISite } from "@/entities/Site";
+import { PublicSite } from "@/entities/Site";
 
 export interface SiteStore {
-  siteInfo: ISite | null;
-  siteCache: Record<string, ISite>; // Cache by locale
-  setSiteInfo: (info: ISite | null) => void;
-  hydrateFromWindow: () => void;
-  getSiteForLocale: (locale: string) => ISite | null;
-  cacheSiteForLocale: (locale: string, site: ISite) => void;
+  siteInfo: PublicSite | null;
+  siteCache: Record<string, PublicSite>; // Cache by locale
+  setSiteInfo: (info: PublicSite | null) => void;
+  hydrateFromDom: () => void;
+  getSiteForLocale: (locale: string) => PublicSite | null;
+  cacheSiteForLocale: (locale: string, site: PublicSite) => void;
 }
 
-const readBootstrapSiteInfo = (): ISite | null => {
+const readBootstrapSiteInfo = (): PublicSite | null => {
   if (typeof document === 'undefined') return null; // SSR guard
   // Read the raw JSON out of the bootstrap <script> tag's textContent rather than
   // relying on it having executed as JS: dangerouslySetInnerHTML-injected <script>
@@ -20,7 +20,7 @@ const readBootstrapSiteInfo = (): ISite | null => {
   const el = document.getElementById('__SITE_INFO__');
   if (!el?.textContent) return null;
   try {
-    return JSON.parse(el.textContent) as ISite;
+    return JSON.parse(el.textContent) as PublicSite;
   } catch {
     return null;
   }
@@ -30,14 +30,14 @@ export const useSiteStore = create<SiteStore>((set, get) => ({
   siteInfo: readBootstrapSiteInfo(), // Hydrate immediately on store creation
   siteCache: {},
   setSiteInfo: (info) => set({ siteInfo: info }),
-  hydrateFromWindow: () => {
+  hydrateFromDom: () => {
     const info = readBootstrapSiteInfo();
     set((state) => (state.siteInfo === info ? state : { siteInfo: info }));
   },
   getSiteForLocale: (locale: string) => {
     return get().siteCache[locale] ?? null;
   },
-  cacheSiteForLocale: (locale: string, site: ISite) => {
+  cacheSiteForLocale: (locale: string, site: PublicSite) => {
     set((state) => ({
       siteInfo: site,
       siteCache: { ...state.siteCache, [locale]: site },

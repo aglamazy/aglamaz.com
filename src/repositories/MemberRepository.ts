@@ -147,7 +147,7 @@ export class MemberRepository {
       }
       return this.hydrateMember(snap.docs[0], opts?.locale);
     } catch (error) {
-      console.error('[member][repo] failed to load member by email', { siteId, email }, error);
+      console.error('[member][repo] failed to load member by email', { siteId }, error);
       throw new Error('Failed to load member');
     }
   }
@@ -238,7 +238,8 @@ export class MemberRepository {
     return this.getByBlogHandle(siteId, handle, opts);
   }
 
-  async create(data: Partial<MemberRecord>, actor: WriteActor): Promise<MemberRecord> {
+  /** With options.id the record gets that id, and the write fails when the id is already taken. */
+  async create(data: Partial<MemberRecord>, actor: WriteActor, options?: { id?: string }): Promise<MemberRecord> {
     try {
       const now = this.getTimestamp();
       const payload: Record<string, unknown> = {
@@ -250,7 +251,13 @@ export class MemberRepository {
         updatedBy: actor.id,
         updatedByKind: actor.kind,
       };
-      const ref = await this.membersCollection().add(payload);
+      let ref: FirebaseFirestore.DocumentReference;
+      if (options?.id) {
+        ref = this.membersCollection().doc(options.id);
+        await ref.create(payload);
+      } else {
+        ref = await this.membersCollection().add(payload);
+      }
       const snap = await ref.get();
       return this.hydrateMember(snap);
     } catch (error) {

@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { FamilyRepository } from '@/repositories/FamilyRepository';
+import { ConfirmationLinkTooOldError, FamilyRepository } from '@/repositories/FamilyRepository';
 import { adminNotificationService } from '@/services/AdminNotificationService';
 import { sentMessageRepository } from '@/repositories/SentMessageRepository';
 
@@ -19,13 +19,12 @@ export async function POST(request: NextRequest) {
     const familyRepository = new FamilyRepository();
     const signupRequest = await familyRepository.verifySignupRequest(token, userId);
 
-    const origin = new URL(request.url).origin;
     await adminNotificationService.notify('pending_member', {
       userId,
       siteId: signupRequest.siteId,
       firstName: signupRequest.firstName,
       email: signupRequest.email,
-    }, origin);
+    });
 
     // Mark as sent so the login API side-effect won't send a duplicate
     const email = signupRequest.email.toLowerCase().trim();
@@ -42,6 +41,9 @@ export async function POST(request: NextRequest) {
     });
 
   } catch (error) {
+    if (error instanceof ConfirmationLinkTooOldError) {
+      return NextResponse.json({ error: error.message, code: 'signup/link-too-old' }, { status: 410 });
+    }
     console.error('Complete verification error:', error);
     return NextResponse.json(
       { error: error instanceof Error ? error.message : 'Failed to complete verification' },

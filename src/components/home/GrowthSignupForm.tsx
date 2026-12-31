@@ -41,6 +41,7 @@ export default function GrowthSignupForm() {
       // Deliberately native fetch, not apiFetch: anonymous visitors on the
       // marketing page have no logged-in session to attach 401-refresh logic to.
       const url = getApiPath(ApiRoute.SITE_GROWTH_SIGNUP, siteId);
+      // eslint-disable-next-line no-restricted-globals
       const res = await fetch(url, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
