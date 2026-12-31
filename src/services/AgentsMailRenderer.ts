@@ -28,6 +28,13 @@ export function assertSingleMailAddress(address: string): void {
   }
 }
 
+/** "the Levi family sent this" begins with a capital in a sentence of its own; Hebrew and Arabic have none. */
+function startSentence(text: string, input: FamCircleMailInput): string {
+  if (!text.startsWith(input.siteName)) return text;
+  const [first] = input.siteName;
+  return first.toLocaleUpperCase(input.locale) + text.slice(first.length);
+}
+
 /**
  * The sole FamCircle adapter for agents-mail. Callers must supply the site's stored canonical
  * origin; request hosts are deliberately not accepted here.
@@ -39,9 +46,11 @@ export function toAgentsMailInput(input: FamCircleMailInput): MailInput {
     throw new Error('Mail site base URL must be a plain https origin');
   }
 
+  const { content } = input;
+  const sentence = (text: string) => startSentence(text, input);
   return {
     to: input.to,
-    subject: input.subject,
+    subject: sentence(input.subject),
     shape: {
       brand: {
         name: input.siteName,
@@ -53,7 +62,14 @@ export function toAgentsMailInput(input: FamCircleMailInput): MailInput {
       ...(input.state ? { state: input.state } : {}),
       background: MAIL_BACKGROUND,
     },
-    content: input.content,
+    content: {
+      ...content,
+      preview: sentence(content.preview),
+      headline: sentence(content.headline),
+      lead: sentence(content.lead),
+      body: content.body.map(sentence),
+      footer: sentence(content.footer),
+    },
   };
 }
 

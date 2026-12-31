@@ -47,7 +47,7 @@ async function main() {
       const inviteInput = honoreeInviteMailInput(invite);
       verify(inviteInput, buildHonoreeInviteEmail(invite), false);
       assert.ok(inviteInput.subject.includes(base.siteName));
-      assert.ok(inviteInput.content.headline.includes(unsafe));
+      assert.ok(!inviteInput.content.headline.includes(unsafe), 'a typed name never stands in a headline');
       assert.ok(inviteInput.content.lead.includes(unsafe));
     }
     for (const monthly of [false, true]) {
@@ -60,7 +60,7 @@ async function main() {
       const decisionOptions = { ...o, authorName: unsafe, postTitle: unsafe, decision, feedback: unsafe, postUrl: `${base.siteBaseUrl}/app/blog/post/edit` };
       const input = blogDecisionMailInput(decisionOptions);
       verify(input, buildBlogDecisionEmail(decisionOptions), decision !== 'approved');
-      assert.ok(input.content.headline.includes(unsafe));
+      assert.ok(!input.content.headline.includes(unsafe));
       assert.ok(input.content.lead.includes(unsafe));
       assert.equal(input.kind, decision === 'approved' ? 'done' : 'request');
       assert.equal(input.content.quoted?.[0].text, decision === 'approved' ? undefined : unsafe);
@@ -71,7 +71,8 @@ async function main() {
       const tag = { ...o, firstName: unsafe, taggedByName: unsafe, contentType, contentLink: `${base.siteBaseUrl}/app/photos` };
       verify(tagMailInput(tag), buildTagNotificationEmail(tag), false);
       assert.ok(tagMailInput(tag).subject.includes(unsafe));
-      assert.equal(tagMailInput(tag).content.headline, tagMailInput(tag).subject);
+      assert.ok(!tagMailInput(tag).content.headline.includes(unsafe));
+      assert.equal(tagMailInput(tag).content.lead, `${tagMailInput(tag).subject}.`);
       assert.equal(tagMailInput(tag).content.pictures, undefined);
     }
     const reminder = { ...o, date, calendarUrl: `${base.siteBaseUrl}/api/track/click/test-token?url=%2Fapp%2Fcalendar`, manageLink: `${base.siteBaseUrl}/manage/test-token`, events: [

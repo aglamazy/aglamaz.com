@@ -61,7 +61,8 @@ function templateTests() {
     const welcome = account.welcomeMailInput({ ...o, firstName: 'Dana', appUrl: link });
     verify(welcome);
     assert.equal(welcome.kind, 'done');
-    assert.ok(welcome.content.headline.includes('Dana'));
+    assert.ok(!welcome.content.headline.includes('Dana'));
+    assert.equal(welcome.content.body[0], family.familyMailGreeting(locale, 'Dana'));
     const admin = { ...o, name: unsafe + 'a'.repeat(70), email: 'visitor@example.test', message: unsafe, actionUrl: link, role: 'member' };
     for (const input of [account.contactFormMailInput(admin), account.pendingMemberMailInput(admin), account.newMemberMailInput(admin), account.guestBlessingMailInput(admin)]) {
       verify(input);
@@ -79,7 +80,8 @@ function templateTests() {
       assert.deepEqual(checkMail(toAgentsMailInput(input)), []);
       const result = family.buildBlogDecisionEmail({ ...o, decision, postUrl: link });
       assert.doesNotMatch(result.text, /undefined|null|“”|״״|«»/);
-      assert.equal(input.content.headline, family.familyMailGreeting(locale));
+      assert.equal(input.content.headline, input.subject, 'the headline says what happened');
+      assert.equal(input.content.body[0], family.familyMailGreeting(locale));
     }
   }
   assert.equal(account.mailSenderAddress(`Sender <${from}>`), from);
@@ -331,6 +333,22 @@ async function resetTests() {
 }
 async function decisionTests() {
   const repo = new BlogRepository();
+  for (const decision of ['approved', 'changes_requested', 'denied']) {
+    const sent: any[] = [];
+    const { exports } = harness('src/app/api/review/[token]/route.ts', {
+      '@/utils/serverUrls': urls,
+      '@/repositories/BlogRepository': { blogRepository: {
+        getByReviewToken: async () => ({ id: 'post', siteId: site.id, authorId: 'author' }), decideReview: async () => ({}), getReviewMailTitle: () => 'A title',
+      } },
+      '@/repositories/FamilyRepository': { FamilyRepository: class { async getMemberByUserId() { return { email: base.to, defaultLocale: 'en', firstName: 'Dana' }; } } },
+      '@/repositories/SiteRepository': { SiteRepository: class { async get() { return site; } } },
+      '@/services/DigestTemplateService': siteNameModule,
+      '@/services/EmailService': { emailService: { send: async (value: any) => { sent.push(value); } } },
+    });
+    const response = await exports.POST(new NextRequest(`${base.siteBaseUrl}/api/review/sample`, { method: 'POST', body: JSON.stringify({ decision, feedback: 'Please shorten it.' }) }), { params: Promise.resolve({ token: 'sample' }) });
+    assert.equal(response.status, 200);
+    assert.ok(sent[0].text.includes(`: ${base.siteBaseUrl}/app/blog${decision === 'approved' ? '' : '/post/edit'}\n`), decision);
+  }
   for (const variant of ['no-name-no-title', 'display-name-other-title', 'primary-title']) {
     const sent: any[] = [];
     const post = { id: 'post', siteId: site.id, authorId: 'author', primaryLocale: 'he', locales: variant === 'no-name-no-title' ? {} : { he: { title: variant === 'primary-title' ? 'Primary' : ' ' }, en: { title: 'Other language' } } };
@@ -346,6 +364,7 @@ async function decisionTests() {
     assert.equal(response.status, 200);
     assert.equal(sent.length, 1, 'a missing name or title must not suppress the mail');
     assert.ok(sent[0].text.includes(variant === 'no-name-no-title' ? 'Hi,' : 'Hi Dana,'));
+    assert.ok(sent[0].text.includes(`Read it on the site: ${base.siteBaseUrl}/app/blog\n`), 'an approved post is read, not edited');
     assert.ok(sent[0].text.includes(variant === 'primary-title' ? '“Primary”' : variant === 'display-name-other-title' ? '“Other language”' : 'Your post was approved'));
   }
 }
@@ -418,10 +437,10 @@ async function welcomeTests() {
     return sent[0];
   };
   for (const name of ['נֹעָה', 'ליאור', 'צ׳רלי', 'רמ״ח', 'مُحَمَّد', 'Şükrü', 'İpek', 'Anne-Marie', "O'Neill", 'O’Neill', 'Mary Ann', 'Zoe\u0308']) {
-    assert.ok((await greeted(name)).text.startsWith(`Approved\nHi ${name},`), name);
+    assert.ok((await greeted(name)).text.includes(`\n\nHi ${name},\n`), name);
   }
   const without = await greeted('');
-  assert.ok(without.text.startsWith('Approved\nHi,'));
+  assert.ok(without.text.includes('\n\nHi,\n'));
   for (const name of ['Dana evil.com', 'http://x', 'a@b.example.test', 'Dana 2', 'Dana\nevil', 'Dana\n', 'a/b', 'a:b', unsafe, '-', "'"]) {
     const mail = await greeted(name);
     assert.deepEqual([mail.subject, mail.html, mail.text], [without.subject, without.html, without.text], `no trace of: ${name}`);

@@ -63,7 +63,8 @@ export async function POST(
     const authorEmail = (author as any)?.email as string | undefined;
     if (authorEmail) {
       const appUrl = await getBaseUrlForSite(prePost.siteId);
-      const editLink = `${appUrl}/app/blog/${prePost.id}/edit`;
+      // A published post is read among the others; one that needs work opens in the editor.
+      const postUrl = decision === 'approved' ? `${appUrl}/app/blog` : `${appUrl}/app/blog/${prePost.id}/edit`;
       const locale = resolveFamilyMailLocale(author?.defaultLocale);
       const site = await new SiteRepository().get(prePost.siteId);
       if (!site) throw new Error('Site missing');
@@ -71,7 +72,7 @@ export async function POST(
       const postTitle = blogRepository.getReviewMailTitle(prePost);
       const { subject, html, text } = buildBlogDecisionEmail({
         to: authorEmail, locale, siteName: resolveDigestSiteName(site, locale, prePost.siteId),
-        siteBaseUrl: appUrl, authorName, postTitle, decision, feedback, postUrl: editLink,
+        siteBaseUrl: appUrl, authorName, postTitle, decision, feedback, postUrl,
       });
 
       const authorId = (author as any)?.id as string | undefined;

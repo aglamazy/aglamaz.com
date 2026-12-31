@@ -54,7 +54,7 @@ function everyLanguageAndCadence() {
       passes(digestRehearsalMailInput({ ...o, sendsAt: null, recipients: [] }));
       const { html, text } = buildDigestEmail(o);
       assert.doesNotMatch(visible(html) + text + input.subject, /FamCircle|undefined|null/i);
-      assert.ok(input.subject.includes('Example Family') && input.content.headline.includes('Dana'));
+      assert.ok(input.subject.includes('Example Family') && !input.content.headline.includes('Dana') && input.content.body[0].includes('Dana'));
       assert.match(html, new RegExp(`dir="${locale === 'he' || locale === 'ar' ? 'rtl' : 'ltr'}"`));
       previews.add(input.content.preview);
       subjects.add(input.subject);
@@ -67,7 +67,7 @@ function everyLanguageAndCadence() {
 function emptyWeekStillReads() {
   const input = digestMailInput(digestOptions('weekly', 'en', { digest: digestPayload(EMPTY) }));
   assert.equal(input.content.sections, undefined);
-  assert.equal(input.content.lead, 'The family calendar is empty this time.');
+  assert.equal(input.content.lead, 'There are no occasions on the family calendar for this period.');
   assert.ok(input.content.button && input.content.unsubscribe);
 }
 
@@ -206,8 +206,8 @@ function staysUnderTheLimit() {
   for (const locale of LOCALES) {
     const o = { ...largeFamily(20, 40), locale };
     passes(digestMailInput(o));
-    assert.equal(digestMailInput(o).content.body.length, 2);
-    assert.equal(digestMailInput(digestOptions('monthly', locale)).content.body.length, 1, 'a mail that fits has no such line');
+    assert.equal(digestMailInput(o).content.body.length, 3);
+    assert.equal(digestMailInput(digestOptions('monthly', locale)).content.body.length, 2, 'a mail that fits has no such line');
   }
 }
 
@@ -283,7 +283,9 @@ async function sentAndPreviewed() {
     assert.ok(translations.every((entry) => entry.startsWith('he>en:')));
 
     // The check mail holds the sent mail whole; only its own words come on top.
-    const sentMail = withoutEntries(dana.text!), checkMailText = withoutEntries(check.text);
+    const contactLine = /\n[^\n]*https:\/\/family\.example\.test\/he\/contact/;
+    assert.match(dana.text!, contactLine);
+    const sentMail = withoutEntries(dana.text!.replace(contactLine, '')), checkMailText = withoutEntries(check.text);
     const blocks = checkMailText.split('\n\n');
     let at = -1;
     for (const block of sentMail.split('\n\n')) {
@@ -315,9 +317,11 @@ function rehearsalLeavesTheDigestAlone() {
     const o = digestOptions(cadence, locale);
     const digest = digestMailInput(o);
     const check = digestRehearsalMailInput({ ...o, sendsAt: null, recipients: [] });
-    const { notice, sections, ...rest } = check.content;
+    const { notice, sections, footer, ...rest } = check.content;
     assert.ok(notice);
-    assert.deepEqual({ ...rest, sections: sections!.slice(0, -1) }, digest.content);
+    // The admin is the site's contact, so only that line of the footer is not theirs.
+    assert.equal(footer, digest.content.footer.split('\n')[0]);
+    assert.deepEqual({ ...rest, footer: digest.content.footer, sections: sections!.slice(0, -1) }, digest.content);
   }
 }
 

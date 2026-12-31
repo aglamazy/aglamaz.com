@@ -11,9 +11,10 @@ import os from 'node:os';
 import path from 'node:path';
 import sharp from 'sharp';
 import { NextRequest } from 'next/server.js';
-import { checkMail } from 'agents-mail';
+import { checkMail, renderMail } from 'agents-mail';
+import { everyMail, PREVIEW_LOCALES, PREVIEW_ORIGIN } from '../scripts/lib/mailPreviews';
 import { toAgentsMailInput } from '../src/services/AgentsMailRenderer';
-import { inDayMailInput, tagMailInput } from '../src/services/FamilyMailTemplates';
+import { footerWithPlatform, inDayMailInput, tagMailInput } from '../src/services/FamilyMailTemplates';
 import { planInDaySends } from '../src/services/InDayReminderService';
 import { MailPictureService, mailPictureService, type StoredFile } from '../src/services/MailPictureService';
 import { TagNotificationService } from '../src/services/TagNotificationService';
@@ -221,6 +222,39 @@ async function onlyTheLogoIsOpen() {
   assert.deepEqual([format, width, height], ['png', 144, 144]);
 }
 
+/** Beth's reading of the previews (247033), for every kind in every language. */
+function wordingOfEveryKind() {
+  const admin = /^(admin-|blog-review|digest-check)/, login = /-verification$|^password-reset$/;
+  for (const locale of PREVIEW_LOCALES) {
+    const mails = everyMail(locale);
+    const names = new Set(['נועה', 'Noa', 'Elif', 'ليلى', 'דוד לוי', 'David Levi', 'Deniz Levi', 'داود ليفي']);
+    for (const { name, input: given } of mails) {
+      const { subject, content } = toAgentsMailInput(given);
+      for (const typed of names) assert.ok(!content.headline.includes(typed), `${name}.${locale}: a typed name in the headline`);
+      for (const text of [subject, content.preview, content.headline, content.lead, content.footer, ...content.body]) {
+        assert.doesNotMatch(text, /^the /, `${name}.${locale}: a sentence begins small: ${text}`);
+      }
+      // How to reach a person: members by the site's page; a login mail names it without a second link.
+      const page = `${PREVIEW_ORIGIN}/${locale}/contact`;
+      assert.equal(content.footer.includes(page), !admin.test(name) && !login.test(name), `${name}.${locale}`);
+      if (login.test(name)) {
+        assert.doesNotMatch(content.footer + content.body.join(), /https?:/);
+        assert.equal(content.footer.includes('\n'), name !== 'password-reset');
+        assert.equal(/24/.test(content.body[0]), name !== 'password-reset', 'only a time that our code sets');
+        assert.ok(renderMail(toAgentsMailInput(given)).text.includes(content.body[0]));
+      }
+    }
+    const reminder = mails.find(({ name }) => name === 'reminder-three')!.input.content.items!;
+    assert.equal(new Set(reminder.map((item) => item.button!.label)).size, 3);
+  }
+  const english = everyMail('en');
+  const of = (kind: string) => english.find(({ name }) => name === kind)!.input;
+  assert.deepEqual(of('reminder-three').content.items!.map((item) => item.button!.label), ['Open the birthday', 'Open the wedding anniversary', 'Open the memorial day']);
+  assert.match(of('admin-contact-form').content.contact!.label, /nobody checked/);
+  assert.equal(footerWithPlatform('Why.', 'en', 'a@b.example.test'), 'Why.\nQuestions? Write to a@b.example.test.');
+  assert.equal(footerWithPlatform('Why.', 'en', ''), 'Why.');
+}
+
 function previewCommand() {
   const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'mail-previews-'));
   try {
@@ -261,7 +295,7 @@ function libraryIsPinnedToOneCommit() {
 async function main() {
   for (const test of [
     templatesHoldTheirPicture, reminderPlanPassesThePicture, freshPhotoIsWaitedForWithALimit, tagMailsGoOnlyToTheirOwnSite, noMailCrossesToAnotherFamily,
-    noRequestWaitsForATagMail, oneLinePerSendWithoutAddress, onlyTheLogoIsOpen, previewCommand, libraryIsPinnedToOneCommit,
+    noRequestWaitsForATagMail, oneLinePerSendWithoutAddress, onlyTheLogoIsOpen, wordingOfEveryKind, previewCommand, libraryIsPinnedToOneCommit,
   ]) {
     await test();
     console.log(`mailFormatsPiece4.test: ${test.name} ok`);

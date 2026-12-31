@@ -8,7 +8,7 @@ import { formatHebrewDisplay } from '@/utils/hebrew';
 import { renderFamCircleMail, type FamCircleMailInput } from './AgentsMailRenderer';
 import { buildClickTrackingUrl } from './EmailTrackingService';
 import {
-  familyEventTitle, familyMailGreeting, resolveFamilyMailLocale, type FamilyMailLocale, type FamilyMailOptions,
+  familyEventTitle, familyMailGreeting, footerWithContact, footerWithPlatform, resolveFamilyMailLocale, type FamilyMailLocale, type FamilyMailOptions,
 } from './FamilyMailTemplates';
 
 /** One section of the mail library holds six pictures. */
@@ -28,7 +28,8 @@ const digestCopy = {
     weekly: { subject: (site: string, date: string) => `השבוע ב${site}: ${date}`, lead: 'האירועים של המשפחה, מהשבוע האחרון ועד החודש הקרוב.' },
     monthly: { subject: (site: string, date: string) => `החודש ב${site}: ${date}`, lead: 'האירועים של המשפחה, מהחודש שעבר ועד סוף החודש הבא.' },
     preview: { both: 'מה היה, מה מחכה בהמשך, וכמה תמונות.', events: 'מה היה ומה מחכה בהמשך.', photos: 'כמה תמונות אחרונות מהמשפחה.', none: 'יש מקום לתאריך חדש או לתמונה.' },
-    leadPhotos: 'הפעם אין אירועים בלוח, אבל יש כמה תמונות מהמשפחה.', leadNone: 'הפעם אין אירועים בלוח המשפחתי.',
+    leadPhotos: 'הפעם אין אירועים בלוח, אבל יש כמה תמונות מהמשפחה.', leadNone: 'אין אירועים בלוח המשפחתי בתקופה הזאת.',
+    headline: { both: 'מה קרה במשפחה ומה מתקרב', events: 'מה קרה במשפחה ומה מתקרב', photos: 'כמה תמונות מהמשפחה', none: 'הפעם שקט בלוח המשפחתי' },
     bodyComing: 'לאירועים הקרובים אפשר כבר לכתוב ברכה או מילות זיכרון.', bodyPast: 'אפשר לפתוח כל אירוע ולראות את הפרטים שלו.', more: 'יש עוד אירועים בלוח השנה.', bodyNone: 'אפשר להוסיף באתר תאריך חשוב, או תמונה שהמשפחה תשמח לראות.',
     past: (range: string) => `מה היה: ${range}`, month: (month: string) => `אירועים ב${month}`, photos: 'תמונות אחרונות מהמשפחה',
     calendar: 'פתיחת לוח השנה', bless: 'כתיבת ברכה', remember: 'כתיבת מילות זיכרון', memorial: 'דף הזיכרון',
@@ -38,7 +39,8 @@ const digestCopy = {
     weekly: { subject: (site: string, date: string) => `This week at ${site}: ${date}`, lead: 'Your family’s occasions, from the past week to the month ahead.' },
     monthly: { subject: (site: string, date: string) => `This month at ${site}: ${date}`, lead: 'Your family’s occasions, from last month to the end of next month.' },
     preview: { both: 'What happened, what comes next, and a few photos.', events: 'What happened and what comes next.', photos: 'A few recent photos from the family.', none: 'There is room for a new date or a photo.' },
-    leadPhotos: 'The calendar is empty this time, but there are a few family photos.', leadNone: 'The family calendar is empty this time.',
+    leadPhotos: 'The calendar is empty this time, but there are a few family photos.', leadNone: 'There are no occasions on the family calendar for this period.',
+    headline: { both: 'What happened in the family, and what is coming', events: 'What happened in the family, and what is coming', photos: 'A few photos from the family', none: 'A quiet time on the family calendar' },
     bodyComing: 'You can already write a blessing or a few words of memory for the coming occasions.', bodyPast: 'Open any occasion to see its details.', more: 'There are more occasions on the calendar.', bodyNone: 'You can add an important date to the site, or a photo the family will love to see.',
     past: (range: string) => `What happened: ${range}`, month: (month: string) => `Coming up in ${month}`, photos: 'Recent photos from the family',
     calendar: 'Open calendar', bless: 'Write a blessing', remember: 'Write a few words of memory', memorial: 'Open the memorial page',
@@ -48,7 +50,8 @@ const digestCopy = {
     weekly: { subject: (site: string, date: string) => `${site}, bu hafta: ${date}`, lead: 'Geçen haftadan önümüzdeki aya kadar ailenin özel günleri.' },
     monthly: { subject: (site: string, date: string) => `${site}, bu ay: ${date}`, lead: 'Geçen aydan gelecek ayın sonuna kadar ailenin özel günleri.' },
     preview: { both: 'Neler oldu, sırada ne var ve birkaç fotoğraf.', events: 'Neler oldu ve sırada ne var.', photos: 'Aileden son birkaç fotoğraf.', none: 'Yeni bir tarih ya da fotoğraf için yer var.' },
-    leadPhotos: 'Bu kez takvim boş, ama aileden birkaç fotoğraf var.', leadNone: 'Bu kez aile takvimi boş.',
+    leadPhotos: 'Bu kez takvim boş, ama aileden birkaç fotoğraf var.', leadNone: 'Bu dönem için aile takviminde özel bir gün yok.',
+    headline: { both: 'Ailede neler oldu, neler yaklaşıyor', events: 'Ailede neler oldu, neler yaklaşıyor', photos: 'Aileden birkaç fotoğraf', none: 'Aile takviminde sakin bir dönem' },
     bodyComing: 'Yaklaşan günler için şimdiden güzel bir dilek ya da anma sözü yazabilirsin.', bodyPast: 'Ayrıntılarını görmek için istediğin günü açabilirsin.', more: 'Takvimde başka özel günler de var.', bodyNone: 'Siteye önemli bir tarih ya da ailenin görmekten mutlu olacağı bir fotoğraf ekleyebilirsin.',
     past: (range: string) => `Neler oldu: ${range}`, month: (month: string) => `Yaklaşan günler: ${month}`, photos: 'Aileden son fotoğraflar',
     calendar: 'Takvimi aç', bless: 'Bir dilek yaz', remember: 'Anma sözü yaz', memorial: 'Anma sayfasını aç',
@@ -58,7 +61,8 @@ const digestCopy = {
     weekly: { subject: (site: string, date: string) => `هذا الأسبوع في ${site}: ${date}`, lead: 'مناسبات عائلتك، من الأسبوع الماضي حتى الشهر القادم.' },
     monthly: { subject: (site: string, date: string) => `هذا الشهر في ${site}: ${date}`, lead: 'مناسبات عائلتك، من الشهر الماضي حتى نهاية الشهر القادم.' },
     preview: { both: 'ما حدث وما هو قادم وبعض الصور.', events: 'ما حدث وما هو قادم.', photos: 'بعض الصور الأخيرة من العائلة.', none: 'هناك متسع لتاريخ جديد أو صورة.' },
-    leadPhotos: 'التقويم فارغ هذه المرة، لكن هناك بعض الصور من العائلة.', leadNone: 'تقويم العائلة فارغ هذه المرة.',
+    leadPhotos: 'التقويم فارغ هذه المرة، لكن هناك بعض الصور من العائلة.', leadNone: 'لا توجد مناسبات في تقويم العائلة لهذه الفترة.',
+    headline: { both: 'ما حدث في العائلة وما هو قادم', events: 'ما حدث في العائلة وما هو قادم', photos: 'بعض الصور من العائلة', none: 'فترة هادئة في تقويم العائلة' },
     bodyComing: 'يمكنك من الآن كتابة تهنئة أو كلمات للذكرى للمناسبات القادمة.', bodyPast: 'افتح أي مناسبة للاطلاع على تفاصيلها.', more: 'هناك مناسبات أخرى في التقويم.', bodyNone: 'يمكنك إضافة تاريخ مهم إلى الموقع، أو صورة ستسعد العائلة برؤيتها.',
     past: (range: string) => `ما حدث: ${range}`, month: (month: string) => `مناسبات ${month}`, photos: 'صور أخيرة من العائلة',
     calendar: 'فتح التقويم', bless: 'كتابة تهنئة', remember: 'كتابة كلمات للذكرى', memorial: 'فتح صفحة الذكرى',
@@ -226,13 +230,13 @@ function wholeDigestInput(o: DigestMailOptions, more: boolean): FamCircleMailInp
     subject: t[o.cadence].subject(o.siteName, about),
     content: {
       preview: t.preview[shown],
-      headline: familyMailGreeting(locale, o.recipientName),
+      headline: t.headline[shown],
       lead: hasEvents ? t[o.cadence].lead : shown === 'photos' ? t.leadPhotos : t.leadNone,
-      body: [digest.comingEvents.length ? t.bodyComing : hasEvents ? t.bodyPast : t.bodyNone, ...(more ? [t.more] : [])],
+      body: [familyMailGreeting(locale, o.recipientName), digest.comingEvents.length ? t.bodyComing : hasEvents ? t.bodyPast : t.bodyNone, ...(more ? [t.more] : [])],
       button: { label: t.calendar, url: calendarUrl },
       ...(sections.length ? { sections } : {}),
       unsubscribe: { label: t.manage, url: withEntry(o.manageUrl, o.readOnlyToken) },
-      footer: t.footer(o.siteName),
+      footer: footerWithContact(t.footer(o.siteName), locale, o.siteBaseUrl),
     },
   };
 }
@@ -251,13 +255,14 @@ export interface DigestRehearsalOptions extends DigestMailOptions {
   recipients: Array<{ email: string; locale: string; choseLanguage: boolean }>;
 }
 
-/** As long as a real entry or counting token. */
-const TOKEN_ROOM = 'x'.repeat(750);
+/** As long as a real entry or counting token (703 to 743 signs, by the length of the ids). */
+const TOKEN_ROOM = 'x'.repeat(745);
 
 /**
  * The admin's check: the digest as the family gets it, with one note and one section after it.
  * It has no personal links and so would hold more events than the real mail; it is measured with
- * them, so that the admin sees the same events as the readers.
+ * them, so that the admin sees the same events as the readers. Names and tokens differ in length,
+ * so in a digest that is just at the limit one reader may still have one event more or less.
  */
 export function digestRehearsalMailInput(o: DigestRehearsalOptions): FamCircleMailInput {
   const real = leaveOutUntilItFits({ ...o, readOnlyToken: TOKEN_ROOM, emailTrackingClickToken: TOKEN_ROOM }, wholeDigestInput);
@@ -287,6 +292,7 @@ function withRehearsalNote(mail: FamCircleMailInput, o: DigestRehearsalOptions):
     content: {
       ...mail.content,
       sections: [...(mail.content.sections ?? []), { title: t.who, items: items.length ? items : [{ title: t.nobody }] }],
+      footer: footerWithPlatform(digestCopy[locale].footer(o.siteName), locale),
       notice: `${when ? t.scheduled(when) : t.now}\n${t.fix}`,
     },
   };

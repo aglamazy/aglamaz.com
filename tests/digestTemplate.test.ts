@@ -62,7 +62,7 @@ function entryStaysInsideTheCounting() {
 }
 
 function greetsTheReader() {
-  assert.equal(digestMailInput(digestOptions('monthly', 'he')).content.headline, 'שלום Dana,');
+  assert.equal(digestMailInput(digestOptions('monthly', 'he')).content.body[0], 'שלום Dana,');
 }
 
 function aFullMonthFitsInGmail() {

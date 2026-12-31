@@ -1,6 +1,6 @@
 {
   "name": "aglamaz-app",
-  "version": "26.12.32",
+  "version": "26.12.33",
   "private": true,
   "deployDomains": [
     "https://aglamaz.com",
