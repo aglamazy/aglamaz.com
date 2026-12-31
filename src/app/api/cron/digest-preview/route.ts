@@ -17,9 +17,8 @@ import { withServiceCall } from 'agents-observe/next';
 import { reportCronSchedulerRejected } from '@/services/CronAuthReport';
 import { SiteRepository } from '@/repositories/SiteRepository';
 import { MemberRepository } from '@/repositories/MemberRepository';
-import { renderEmailHtml } from '@/services/emailTemplates';
 import { nextWeeklyFireDate, nextMonthlyFireDate } from '@/services/DigestScheduleService';
-import { buildDigestPreviewSection, sendDigestPreviewEmails, SiteDefaultLocaleMissingError } from '@/services/DigestPreviewRenderer';
+import { buildDigestPreview, sendDigestPreviewEmails, SiteDefaultLocaleMissingError } from '@/services/DigestPreviewRenderer';
 import type { DigestCadence } from '@/repositories/DigestSendRepository';
 
 export const dynamic = 'force-dynamic';
@@ -82,28 +81,13 @@ async function getHandler(request: NextRequest) {
     for (const { cadence, fireDate } of due) {
       try {
         const admins = await memberRepo.listBySite(siteId, { roles: ['admin'] });
-        const adminEmails = admins.map((a) => a.email).filter((e): e is string => !!e);
-        if (adminEmails.length === 0) continue;
+        const readers = admins.filter((a) => !!a.email).map((a) => ({ email: a.email, name: a.firstName || a.displayName }));
+        if (readers.length === 0) continue;
 
-        const contextLine = `Rehearsing the real send scheduled for <strong>${fireDate.toISOString()}</strong> (tomorrow) - edit anything that looks wrong before it goes out.`;
-        const { section, recipientCount } = await buildDigestPreviewSection(siteId, cadence, fireDate, contextLine);
-        if (recipientCount === 0) continue; // nobody wants this cadence on this site - nothing to preview
+        const preview = await buildDigestPreview(siteId, cadence, fireDate, fireDate);
+        if (preview.recipientCount === 0) continue; // nobody wants this cadence on this site - nothing to preview
 
-        const html = renderEmailHtml({
-          subject: `Digest preview - tomorrow's ${cadence} send`,
-          lang: 'en',
-          dir: 'ltr',
-          heading: '🔍 Digest preview',
-          greeting: `Automatic preview - your ${cadence} magazine sends tomorrow.`,
-          paragraphs: [section],
-          footerLines: ['This is a preview only - no one else was emailed, and nothing was marked as sent.'],
-        });
-
-        const result = await sendDigestPreviewEmails(
-          adminEmails,
-          `🔍 Tomorrow's ${cadence} magazine - preview`,
-          html,
-        );
+        const result = await sendDigestPreviewEmails(readers, preview, siteId);
         sent += result.sent;
         failed += result.failed;
         for (const e of result.errors) {

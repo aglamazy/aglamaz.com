@@ -113,6 +113,11 @@ const reminderCopy = {
   tr: { count: (n: number) => `${n} aile etkinliği`, preview: 'Aile takvimindeki doğum günleri, evlilik yıldönümleri ve anma günleri.', headline: 'Aile takviminden bir hatırlatma', body: 'Ayrıntılarını görmek için istediğin etkinliği açabilirsin.', footer: (site: string) => `Aile takvimi hatırlatıcılarını seçtiğin için bu e-posta ${site} sitesinden gönderildi.`, birthday: (name: string) => `${name} için doğum günü`, death: (name: string) => `${name} için anma günü`, wedding: (name: string, years?: number) => years && years > 0 ? `${name}: evlilikte ${years} yıl` : `${name} için evlilik yıldönümü` },
   ar: { count: (n: number) => `${n} مناسبات عائلية`, preview: 'أعياد الميلاد وذكرى الزواج وأيام الذكرى في تقويم العائلة.', headline: 'تذكير من تقويم العائلة', body: 'افتح أي مناسبة للاطلاع على تفاصيلها.', footer: (site: string) => `أرسل ${site} هذه الرسالة لأنك اخترت تلقي تذكيرات تقويم العائلة.`, birthday: (name: string) => `عيد ميلاد ${name}`, death: (name: string) => `يوم ذكرى ${name}`, wedding: (name: string, years?: number) => years && years > 0 ? `${name}: ${years} ${years >= 3 && years <= 10 ? 'سنوات' : 'سنة'} من الزواج` : `ذكرى زواج ${name}` },
 } as const;
+/** "Dana’s birthday": an event's title in a mail. The name stands as text; "other" is the name alone. */
+export function familyEventTitle(locale: FamilyMailLocale, type: AnniversaryType, name: string, yearsMarried?: number): string {
+  const t = reminderCopy[locale];
+  return type === 'other' ? name : type === 'wedding' ? t.wedding(name, yearsMarried) : t[type](name);
+}
 export interface InDayMailOptions extends FamilyMailOptions { events: InDayEventItem[]; date: Date; calendarUrl: string; manageLink: string }
 export function inDayMailInput(o: InDayMailOptions): FamCircleMailInput {
   const l = resolveFamilyMailLocale(o.locale), c = common[l], t = reminderCopy[l];
@@ -121,7 +126,7 @@ export function inDayMailInput(o: InDayMailOptions): FamCircleMailInput {
   const date = new Intl.DateTimeFormat(l, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).format(day);
   const subjectDate = new Intl.DateTimeFormat(l, { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).format(day);
   const items = o.events.map((e) => ({
-    title: e.type === 'other' ? e.eventName : e.type === 'wedding' ? t.wedding(e.eventName, e.yearsMarried) : t[e.type](e.eventName),
+    title: familyEventTitle(l, e.type, e.eventName, e.yearsMarried),
     button: { label: c.events[e.type], url: e.memorialUrl || o.calendarUrl },
   }));
   // picture: famcircle#229 piece 4

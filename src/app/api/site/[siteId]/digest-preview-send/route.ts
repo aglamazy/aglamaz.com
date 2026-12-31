@@ -6,8 +6,7 @@
 import { withAdminGuard } from '@/lib/withAdminGuard';
 import { GuardContext } from '@/app/api/types';
 import { nextCadenceToFire } from '@/services/DigestScheduleService';
-import { buildDigestPreviewSection, sendDigestPreviewEmails, SiteDefaultLocaleMissingError } from '@/services/DigestPreviewRenderer';
-import { renderEmailHtml } from '@/services/emailTemplates';
+import { buildDigestPreview, sendDigestPreviewEmails, SiteDefaultLocaleMissingError, type DigestPreview } from '@/services/DigestPreviewRenderer';
 
 export const dynamic = 'force-dynamic';
 
@@ -33,14 +32,10 @@ const postHandler = async (request: Request, context: GuardContext) => {
   const now = new Date();
   const { cadence, fireDate } = nextCadenceToFire(now);
   const referenceDate = asOf === 'now' ? now : fireDate;
-  let section: string;
+  let preview: DigestPreview;
 
   try {
-    const contextLine =
-      asOf === 'now'
-        ? `Showing what would be sent <strong>right now</strong> (${now.toISOString()}) if this cadence were triggered this instant - not the scheduled rehearsal.`
-        : `Rehearsing the real send scheduled for <strong>${fireDate.toISOString()}</strong> - edit anything that looks wrong, then re-send this preview to check the fix before it goes out.`;
-    ({ section } = await buildDigestPreviewSection(siteId, cadence, referenceDate, contextLine));
+    preview = await buildDigestPreview(siteId, cadence, referenceDate, asOf === 'now' ? null : fireDate);
   } catch (error) {
     if (error instanceof SiteDefaultLocaleMissingError) {
       return Response.json({ error: error.message }, { status: 400 });
@@ -49,19 +44,8 @@ const postHandler = async (request: Request, context: GuardContext) => {
     return Response.json({ error: 'Failed to build preview' }, { status: 500 });
   }
 
-  const subject = asOf === 'now' ? "🔍 FamCircle digest preview - today's magazine" : '🔍 FamCircle digest preview';
-
-  const html = renderEmailHtml({
-    subject: 'Digest preview - who would get it, and in which language',
-    lang: 'en',
-    dir: 'ltr',
-    heading: '🔍 Digest preview',
-    greeting: 'Preview requested from /admin/digest-send',
-    paragraphs: [section],
-    footerLines: ['This is a preview only - no one else was emailed, and nothing was marked as sent.'],
-  });
-
-  const { failed, errors } = await sendDigestPreviewEmails([adminEmail], subject, html);
+  const name = (context.member?.firstName || context.member?.displayName) as string | undefined;
+  const { failed, errors } = await sendDigestPreviewEmails([{ email: adminEmail, name }], preview, siteId);
   if (failed > 0) {
     console.error('[digest-preview-send] send failed', errors[0]?.error);
     return Response.json({ error: 'Failed to send preview' }, { status: 500 });
