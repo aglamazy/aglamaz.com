@@ -3,6 +3,7 @@
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
+import { isSupportedLocale } from '../../src/shared/i18n/locales';
 
 export const PREVIEW_HOST = '127.0.0.1';
 const PROXIED_PATH = '/api/site';
@@ -47,11 +48,12 @@ export function createPreviewServer({ webRoot, siteOrigin, fetchImpl = fetch }: 
 
   async function proxy(res: ServerResponse, url: URL) {
     const target = new URL(PROXIED_PATH, siteOrigin);
-    const locale = url.searchParams.get('locale');
-    if (locale) target.searchParams.set('locale', locale);
+    const locale = url.searchParams.get('locale') ?? '';
+    if (!isSupportedLocale(locale)) return answer(res, 400, TYPES['.json'], '{"error":"Unknown language"}');
+    target.searchParams.set('locale', locale);
     // A bare request: nothing of the browser's goes along, no cookie and no header.
     const upstream = await fetchImpl(target, { redirect: 'error', signal: AbortSignal.timeout(15_000) });
-    answer(res, upstream.status, upstream.headers.get('content-type') ?? 'application/json', Buffer.from(await upstream.arrayBuffer()));
+    return answer(res, upstream.status, upstream.headers.get('content-type') ?? 'application/json', Buffer.from(await upstream.arrayBuffer()));
   }
 
   async function serveApp(res: ServerResponse, pathname: string) {

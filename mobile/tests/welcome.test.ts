@@ -79,7 +79,7 @@ async function main() {
     assert.ok(Math.max(style.minHeight ?? 0, inner) >= 48, `48 dp: ${textOf(button)}`);
     assert.ok(button.props.accessibilityRole);
   }
-  assert.deepEqual(seen.links, ['https://family.example.test/contact', 'https://a.example.test', 'mailto:b@example.test'], 'the javascript: link is text only');
+  assert.deepEqual(seen.links, ['https://family.example.test/he/contact', 'https://a.example.test', 'mailto:b@example.test'], 'the javascript: link is text only');
   assert.deepEqual(seen.targets.map((target) => (target.kind === 'sitePage' ? target.route : target.kind)),
     ['login', 'BLOG', 'CONTACT', 'TERMS', 'PRIVACY', 'top', 'login', 'login', 'BLOG']);
   // Words may grow: no text has a fixed height or a number of lines.

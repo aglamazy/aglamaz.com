@@ -66,6 +66,9 @@ async function server() {
     }
     assert.equal((await get('/api/site', { method: 'POST' })).status, 405);
     assert.equal((await get('/api/site', { headers: { host: 'evil.example.test' } })).status, 403);
+    for (const language of ['', '?locale=', '?locale=fr', '?locale=he-IL', '?locale=EN', '?locale=fr&locale=he']) {
+      assert.equal((await get(`/api/site${language}`)).status, 400, `language ${language}`);
+    }
     assert.equal(upstream.length, 1, 'only the one allowed path reached the site');
     for (const outside of ['/%2e%2e/%2e%2e/etc/passwd.json', '/..%2f..%2fpackage.json']) {
       assert.ok([403, 404].includes((await get(outside)).status), outside);

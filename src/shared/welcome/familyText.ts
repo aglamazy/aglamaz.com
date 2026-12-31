@@ -1,3 +1,5 @@
+import { AppRoute, getPath, routePaths } from '@/shared/routes';
+
 /**
  * A family's own text is HTML that the site's admin wrote. Screens without a browser draw it from
  * plain data: this function keeps the text and the links and drops everything else. It never
@@ -42,6 +44,22 @@ function decode(text: string): string {
   });
 }
 
+/** The site's pages that stand once per language, and the paths without a language that lead to them. */
+const PAGES_BY_LANGUAGE = new Map<string, AppRoute>(
+  [AppRoute.BLOG, AppRoute.CONTACT, AppRoute.TERMS, AppRoute.PRIVACY].map((route) => [routePaths[route].replace('/{locale}', ''), route]),
+);
+
+/**
+ * A link to one of the site's own pages that names no language opens in the language shown; by
+ * itself the site would take the browser's. Every other address stays as it is.
+ */
+function inShownLanguage(address: string, siteOrigin: string, locale: string): string {
+  if (!address.startsWith(`${siteOrigin}/`)) return address;
+  const [, path, rest] = /^([^?#]*)(.*)$/.exec(address.slice(siteOrigin.length))!;
+  const route = PAGES_BY_LANGUAGE.get(path.replace(/\/$/, ''));
+  return route ? `${siteOrigin}${getPath(route, { locale })}${rest}` : address;
+}
+
 /**
  * The full address of a link, or null when it may not be opened. Written without URL, which is
  * incomplete in React Native: a check that behaves differently on the phone would be none.
@@ -57,7 +75,7 @@ export function resolveFamilyLink(href: string, siteOrigin: string, locale: stri
   if (scheme || address.startsWith('//')) {
     const full = scheme ? address : `https:${address}`;
     // A name before "@" would make one site look like another.
-    return /^https?:\/\/[^/?#@]+(?:[/?#]|$)/i.test(full) ? full : null;
+    return /^https?:\/\/[^/?#@]+(?:[/?#]|$)/i.test(full) ? inShownLanguage(full, siteOrigin, locale) : null;
   }
 
   // Relative to the page of the locale, https://site/<locale>, whose folder is the root.
@@ -68,7 +86,7 @@ export function resolveFamilyLink(href: string, siteOrigin: string, locale: stri
     if (step === '..') folders.pop();
     else if (step && step !== '.') folders.push(step);
   }
-  return `${siteOrigin}/${folders.join('/')}${rest}`;
+  return inShownLanguage(`${siteOrigin}/${folders.join('/')}${rest}`, siteOrigin, locale);
 }
 
 interface Tag {

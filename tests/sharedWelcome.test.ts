@@ -16,7 +16,7 @@ const linksOf = (html: string) => clean(html).flatMap((block) => block.parts.fla
 function textAndLinksStay() {
   assert.deepEqual(clean('<h2>Family is where life begins</h2>\n<p>Feel free to <a href="../contact" title="x">contact</a> us!</p><p>&nbsp;</p>'), [
     { heading: true, parts: [{ text: 'Family is where life begins' }] },
-    { heading: false, parts: [{ text: 'Feel free to ' }, { text: 'contact', href: `${SITE}/contact` }, { text: ' us!' }] },
+    { heading: false, parts: [{ text: 'Feel free to ' }, { text: 'contact', href: `${SITE}/en/contact` }, { text: ' us!' }] },
   ]);
   assert.deepEqual(clean('<h2 dir="rtl">משפחה&nbsp;💓</h2>', 'he'), [{ heading: true, parts: [{ text: 'משפחה 💓' }] }]);
   assert.equal(textOf('<p>Se&ccedil;kin &amp; g&uuml;zel &#8211; &#x1F333; &unknown; &lt;b&gt;</p>'), 'Seçkin & güzel – 🌳 &unknown; <b>');
@@ -49,9 +49,12 @@ function onlySafeLinks() {
   for (const [href, expected] of [
     ['https://a.example.test/x', 'https://a.example.test/x'], ['HTTP://a.example.test', 'HTTP://a.example.test'],
     ['mailto:a@example.test', 'mailto:a@example.test'], ['tel:+97250', 'tel:+97250'], ['//a.example.test/x', 'https://a.example.test/x'],
-    ['../contact', `${SITE}/contact`], ['contact', `${SITE}/contact`], ['./he/blog?a=1#b', `${SITE}/he/blog?a=1#b`], ['/he/contact', `${SITE}/he/contact`],
+    ['../contact', `${SITE}/en/contact`], ['contact', `${SITE}/en/contact`], ['/blog/?a=1#b', `${SITE}/en/blog?a=1#b`],
+    [`${SITE}/terms`, `${SITE}/en/terms`], ['../privacy#x', `${SITE}/en/privacy#x`], ['/he/contact', `${SITE}/he/contact`], ['/contact/us', `${SITE}/contact/us`],
+    ['/blogs', `${SITE}/blogs`], ['/', `${SITE}/`], ['https://other.example.test/contact', 'https://other.example.test/contact'], [`${SITE}.evil.test/contact`, `${SITE}.evil.test/contact`], ['./he/blog?a=1#b', `${SITE}/he/blog?a=1#b`],
     ['../../../x', `${SITE}/x`], ['#top', `${SITE}/en#top`], ['  https://a.example.test ', 'https://a.example.test'],
   ]) assert.equal(link(href), expected, href);
+  for (const locale of SUPPORTED_LOCALES) assert.equal(link('../contact', locale), `${SITE}/${locale}/contact`, 'in the language shown');
   for (const href of [
     'javascript:alert(1)', 'JaVaScRiPt:alert(1)', ' javascript:alert(1)', 'java\nscript:alert(1)', 'java\tscript:alert(1)', '\u0001javascript:alert(1)',
     'data:text/html,x', 'file:///etc/passwd', 'intent://x#Intent;end', 'content://x', 'vbscript:x', 'famcircle://login', 'blob:https://a.example.test/x',
