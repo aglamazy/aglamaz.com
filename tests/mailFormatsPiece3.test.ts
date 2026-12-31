@@ -9,6 +9,8 @@ import { checkMail } from 'agents-mail';
 import * as account from '../src/services/AccountMailTemplates';
 import * as family from '../src/services/FamilyMailTemplates';
 import { renderFamCircleMail, toAgentsMailInput, type FamCircleMailInput } from '../src/services/AgentsMailRenderer';
+import * as outsiderInput from '../src/lib/outsiderInput';
+import { OUTSIDER_LIMITS } from '../src/constants/outsiderLimits';
 import { BlogRepository } from '../src/repositories/BlogRepository';
 
 const base = { to: 'member@example.test', siteName: 'Example Family', siteBaseUrl: 'https://family.example.test' };
@@ -108,6 +110,7 @@ function harness(file: string, modules: Record<string, unknown>, env: Record<str
       if (name === 'crypto') return crypto;
       if (name === '@/services/AccountMailTemplates') return account;
       if (name === '@/services/FamilyMailTemplates') return family;
+      if (name === '@/lib/outsiderInput') return outsiderInput;
       throw new Error(`Unexpected dependency: ${name}`);
     },
   });
@@ -202,6 +205,88 @@ async function inviteTests() {
   assert.ok(sent[0].text.includes(from));
   assert.ok(sent[0].text.includes(base.siteBaseUrl));
   assert.ok(!sent[0].text.includes('foreign.example.test'));
+}
+/** Each form without a login, against its limits: a refusal comes before anything is stored, sent or changed. */
+async function outsiderLimitTests() {
+  assert.deepEqual(OUTSIDER_LIMITS, { name: 100, email: 200, message: 5000 });
+  const post = (body: unknown) => new NextRequest('https://family.example.test/form', { method: 'POST', body: JSON.stringify(body) });
+  const mail = (acts: string[]) => ({ emailService: { send: async () => { acts.push('mail'); } } });
+  const common = { '@/services/DigestTemplateService': siteNameModule, '@/utils/serverUrls': urls };
+  const env = { GMAIL_FROM_EMAIL: from };
+
+  const forms: Record<string, (body: Record<string, unknown>) => Promise<{ status: number; acts: string[] }>> = {
+    async contact(body) {
+      const acts: string[] = [];
+      const { exports } = harness('src/app/api/site/[siteId]/contact/route.ts', {
+        '@/repositories/ContactRepository': { contactRepository: { addContactMessage: async () => { acts.push('stored'); return {}; } } },
+        '@/services/AdminNotificationService': { adminNotificationService: { notify: async () => { acts.push('mail'); } } },
+      });
+      const { status } = await exports.POST(post(body), { params: Promise.resolve({ siteId: site.id }) });
+      return { status, acts };
+    },
+    async signup({ name, ...body }) {
+      const acts: string[] = [];
+      const { exports } = harness('src/app/api/signup/request-verification/route.ts', {
+        ...common,
+        '@/repositories/SiteRepository': { SiteRepository: class { async getIdByDomain() { return site.id; } async get() { return site; } } },
+        '../../../../repositories/FamilyRepository': { FamilyRepository: class {
+          async createSignupRequest() { acts.push('stored'); return { id: 'signup' }; }
+          async updateSignupRequestEmailVerified() {}
+        } },
+        '@/services/EmailService': mail(acts),
+        '@/utils/siteUtils': { shouldAutoApprove: () => false },
+      }, env);
+      const { status } = await exports.POST(post({ ...body, firstName: name }));
+      return { status, acts };
+    },
+    async invite(body) {
+      const acts: string[] = [];
+      const { exports } = harness('src/app/api/invite/[token]/register/route.ts', {
+        ...common,
+        '@/firebase/admin': { initAdmin() {}, adminAuth: () => ({
+          getUserByEmail: async () => { acts.push('login read'); return { uid: 'u', displayName: 'Another' }; },
+          updateUser: async () => { acts.push('login changed'); },
+          getUser: async () => ({ uid: 'u' }),
+        }) },
+        '@/repositories/FamilyRepository': { FamilyRepository: class {
+          async getInviteByToken() { return { id: 'invite', token: 'sample', siteId: site.id, status: 'active' }; }
+          async getMemberByUserId() { return null; }
+          async createSignupRequest() { acts.push('stored'); return { id: 'signup' }; }
+        } },
+        '@/repositories/SiteRepository': { SiteRepository: class { async get() { return site; } } },
+        '@/services/EmailService': mail(acts),
+      }, env);
+      const { status } = await exports.POST(post(body), { params: Promise.resolve({ token: 'sample' }) });
+      return { status, acts };
+    },
+  };
+
+  const address = (length: number) => `${'a'.repeat(length - '@example.test'.length)}@example.test`;
+  const good = { name: 'n'.repeat(100), email: address(200), message: 'm'.repeat(5000) };
+  const refused: Array<[string, Record<string, unknown>]> = [
+    ['a long name', { name: 'n'.repeat(101) }], ['a long address', { email: address(201) }],
+    ['two addresses', { email: 'one@example.test,two@example.test' }], ['two addresses, spaced', { email: 'one@example.test two@example.test' }],
+    ['a second line', { email: 'one@example.test\nBcc: two@example.test' }],
+    ['a name that is no text', { name: ['x'] }], ['an address that is no text', { email: { a: 1 } }], ['an empty name', { name: '  ' }],
+  ];
+  const messages: Array<[string, Record<string, unknown>]> = [
+    ['a long message', { message: 'm'.repeat(5001) }], ['a message that is no text', { message: { a: 1 } }], ['no message', { message: undefined }],
+  ];
+  for (const [form, send] of Object.entries(forms)) {
+    const passed = await send(good);
+    assert.equal(passed.status, 200, `${form}: at the limits`);
+    assert.ok(passed.acts.includes('stored') && passed.acts.includes('mail'), form);
+    assert.equal((await send({ ...good, name: ` ${good.name} ` })).status, 200, `${form}: spaces around do not count`);
+    for (const [what, change] of [...refused, ...(form === 'contact' ? messages : [])]) {
+      const { status, acts } = await send({ ...good, ...change });
+      assert.deepEqual([status, acts], [400, []], `${form}: ${what}`);
+    }
+  }
+  // The pages stop at the same numbers.
+  const page = (name: string) => fs.readFileSync(path.join(__dirname, '..', name), 'utf8');
+  for (const [name, fields] of [['src/app/[locale]/contact/ContactForm.tsx', 3], ['src/components/SignupForm.tsx', 2], ['src/components/memorial/PublicMemorialPage.tsx', 3]] as const) {
+    assert.equal(page(name).match(/maxLength=\{OUTSIDER_LIMITS\.(name|email|message)\}/g)?.length, fields, name);
+  }
 }
 async function resetTests() {
   const responses: string[] = [];
@@ -327,6 +412,7 @@ async function main() {
   templateTests();
   await signupTests();
   await inviteTests();
+  await outsiderLimitTests();
   await resetTests();
   await decisionTests();
   await adminTests();

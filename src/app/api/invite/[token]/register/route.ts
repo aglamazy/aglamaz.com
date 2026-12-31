@@ -4,6 +4,7 @@ import { FamilyRepository } from '@/repositories/FamilyRepository';
 import { buildInviteVerificationEmail, mailSenderAddress, resolveAccountMailLocale } from '@/services/AccountMailTemplates';
 import { SiteRepository } from '@/repositories/SiteRepository';
 import { resolveDigestSiteName } from '@/services/DigestTemplateService';
+import { readOutsiderInput } from '@/lib/outsiderInput';
 import { emailService } from '@/services/EmailService';
 import { randomUUID } from 'crypto';
 import { getBaseUrlForSite, getUrl, AppRoute } from '@/utils/serverUrls';
@@ -17,10 +18,12 @@ export async function POST(request: Request, { params }: { params: Promise<{ tok
       return NextResponse.json({ error: 'Missing invite token' }, { status: 400 });
     }
 
-    const { name, email, language } = await request.json().catch(() => ({}));
-    if (typeof name !== 'string' || !name.trim() || typeof email !== 'string' || !email.trim()) {
-      return NextResponse.json({ error: 'Missing name or email' }, { status: 400 });
+    const { name: typedName, email: typedEmail, language } = await request.json().catch(() => ({}));
+    const input = readOutsiderInput({ name: typedName, email: typedEmail });
+    if (!input.values) {
+      return NextResponse.json({ error: input.error }, { status: 400 });
     }
+    const { name, email } = input.values;
 
     initAdmin();
     const repo = new FamilyRepository();
@@ -37,7 +40,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ tok
       return NextResponse.json({ error: 'Invite revoked', code: 'invite/revoked' }, { status: 410 });
     }
 
-    const normalizedEmail = email.trim().toLowerCase();
+    const normalizedEmail = email.toLowerCase();
     let userRecord;
     try {
       userRecord = await adminAuth().getUserByEmail(normalizedEmail);
@@ -66,7 +69,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ tok
       }, { status: 409 });
     }
 
-    const firstName = name.trim();
+    const firstName = name;
     const verificationToken = randomUUID();
     const expiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000);
 

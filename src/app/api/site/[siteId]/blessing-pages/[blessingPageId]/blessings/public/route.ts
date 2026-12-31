@@ -1,6 +1,7 @@
 import { BlessingPageRepository } from '@/repositories/BlessingPageRepository';
 import { BlessingRepository } from '@/repositories/BlessingRepository';
 import { adminNotificationService } from '@/services/AdminNotificationService';
+import { OUTSIDER_LIMITS } from '@/constants/outsiderLimits';
 import { checkRateLimit } from '@/lib/rateLimit';
 import { getBlessingPageRepoOverride, getBlessingRepoOverride, getNotifyOverride } from './testOverrides';
 
@@ -15,9 +16,6 @@ export const dynamic = 'force-dynamic';
 // own anti-abuse checks (rate limit + honeypot/timing heuristic) that member
 // routes don't need.
 
-const AUTHOR_NAME_MAX_LENGTH = 100;
-const CONTENT_MAX_LENGTH = 5000;
-const EMAIL_MAX_LENGTH = 200;
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 const RATE_LIMIT_PER_PAGE = { limit: 3, windowMs: 10 * 60 * 1000 }; // 3 posts per page per IP / 10 min
@@ -74,17 +72,17 @@ export const POST = async (
     if (!authorName || typeof authorName !== 'string' || !authorName.trim()) {
       return Response.json({ error: 'Name is required' }, { status: 400 });
     }
-    if (authorName.trim().length > AUTHOR_NAME_MAX_LENGTH) {
+    if (authorName.trim().length > OUTSIDER_LIMITS.name) {
       return Response.json({ error: 'Name is too long' }, { status: 400 });
     }
     if (!content || typeof content !== 'string' || !content.trim()) {
       return Response.json({ error: 'Content is required' }, { status: 400 });
     }
-    if (content.trim().length > CONTENT_MAX_LENGTH) {
+    if (content.trim().length > OUTSIDER_LIMITS.message) {
       return Response.json({ error: 'Content is too long' }, { status: 400 });
     }
     if (guestEmail !== undefined && guestEmail !== '') {
-      if (typeof guestEmail !== 'string' || guestEmail.length > EMAIL_MAX_LENGTH || !EMAIL_RE.test(guestEmail)) {
+      if (typeof guestEmail !== 'string' || guestEmail.length > OUTSIDER_LIMITS.email || !EMAIL_RE.test(guestEmail)) {
         return Response.json({ error: 'Email is invalid' }, { status: 400 });
       }
     }

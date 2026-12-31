@@ -3,6 +3,7 @@ import { FamilyRepository } from '../../../../repositories/FamilyRepository';
 import { buildSignupVerificationEmail, mailSenderAddress, resolveAccountMailLocale } from '@/services/AccountMailTemplates';
 import { SiteRepository } from '@/repositories/SiteRepository';
 import { resolveDigestSiteName } from '@/services/DigestTemplateService';
+import { readOutsiderInput } from '@/lib/outsiderInput';
 import { emailService } from '@/services/EmailService';
 import { getBaseUrlForSite, getUrl, AppRoute } from '@/utils/serverUrls';
 import { shouldAutoApprove } from '@/utils/siteUtils';
@@ -15,14 +16,12 @@ export async function POST(request: NextRequest) {
     if (!siteId) return NextResponse.json({ error: 'Site not found' }, { status: 404 });
     const site = await sites.get(siteId);
     if (!site) return NextResponse.json({ error: 'Site not found' }, { status: 404 });
-    const { firstName, email, language } = await request.json();
-
-    if (typeof firstName !== 'string' || !firstName.trim() || typeof email !== 'string' || !email.trim()) {
-      return NextResponse.json(
-        { error: 'Missing required fields: firstName, email' },
-        { status: 400 }
-      );
+    const { firstName: typedName, email: typedEmail, language } = await request.json();
+    const input = readOutsiderInput({ name: typedName, email: typedEmail });
+    if (!input.values) {
+      return NextResponse.json({ error: input.error }, { status: 400 });
     }
+    const { name: firstName, email } = input.values;
 
     const locale = resolveAccountMailLocale(language, site.defaultLocale);
     const familyRepository = new FamilyRepository();

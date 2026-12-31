@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import { Loader2, CheckCircle } from 'lucide-react';
 import { apiFetch } from '@/utils/apiFetch';
 import { ApiRoute } from '@/entities/Routes';
+import { OUTSIDER_LIMITS } from '@/constants/outsiderLimits';
 import { useSiteStore } from '@/store/SiteStore';
 import { useTranslation } from 'react-i18next';
 
@@ -168,6 +169,7 @@ export default function SignupForm({
               type="text"
               value={firstName}
               onChange={(e) => setFirstName(e.target.value)}
+              maxLength={OUTSIDER_LIMITS.name}
               className="w-full pl-10 pr-3 py-2 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-200"
               placeholder={t('firstNamePlaceholder') as string}
               disabled={isLoadingOverride ?? isLoading}
@@ -187,6 +189,7 @@ export default function SignupForm({
               type="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
+              maxLength={OUTSIDER_LIMITS.email}
               className="w-full pl-10 pr-3 py-2 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-200"
               placeholder={t('emailPlaceholder') as string}
               disabled={isLoadingOverride ?? isLoading}
