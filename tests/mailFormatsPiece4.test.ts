@@ -184,7 +184,7 @@ function previewCommand() {
     assert.match(run.stdout, /checkMail: no finding/);
     const names = fs.readdirSync(folder);
     const html = names.filter((name) => name.endsWith('.html')), text = names.filter((name) => name.endsWith('.txt'));
-    assert.equal(html.length, 26 * 4);
+    assert.equal(html.length, 27 * 4);
     assert.deepEqual(text.map((name) => name.replace('.txt', '')).sort(), html.map((name) => name.replace('.html', '')).sort());
     assert.match(fs.readFileSync(path.join(folder, 'OWNER'), 'utf8'), /famcircle#229[\s\S]*expires: \d{4}-\d\d-\d\d/);
     for (const name of names.filter((n) => /\.(html|txt)$/.test(n))) {

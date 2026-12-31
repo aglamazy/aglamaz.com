@@ -17,8 +17,8 @@ export interface StoredFile {
 
 const STORAGE_HOST = 'firebasestorage.googleapis.com';
 const PREVIEW_SIZE = '400x400';
-/** What the mail format takes; mail programs do not all show WebP. */
-const MAIL_FORMATS = ['png', 'jpeg'];
+/** What the mail format takes for a photo (rule 4.8, v1.5). */
+const MAIL_FORMATS = ['png', 'jpeg', 'webp'];
 /** The mail library refuses the whole mail for a picture outside these. */
 const MIN_SIDE = 16;
 const MAX_SIDE = 4000;

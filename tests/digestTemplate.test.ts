@@ -66,16 +66,17 @@ function greetsTheReader() {
 }
 
 function aFullMonthFitsInGmail() {
-  // Gmail cuts a mail off at about 102 KB, and with it the footer and the counting picture.
+  // With nothing left out: the size of an ordinary month, not the limit's doing.
   const token = 'x'.repeat(740); // as long as a real signed token
   const events = (count: number, month: number) => Array.from({ length: count }, (_, i) =>
     digestEvent(`event-${month}-${i}`, 'birthday', `Made-up Name ${i}`, [2027, month, i + 1], { photoUrls: ['stored:sea'] }));
   const ids = ['1', '2', '3', '4', '5', '6'];
-  const { html } = buildDigestEmail(digestOptions('monthly', 'he', {
+  const o = digestOptions('monthly', 'he', {
     readOnlyToken: token, emailTrackingClickToken: token, pictures: picturesOf('sea', ...ids),
     digest: digestPayload({ pastEvents: events(5, 0), comingEvents: events(10, 1), photos: ids.map((id) => digestPhoto(id)) }),
-  }));
-  assert.ok(Buffer.byteLength(html) < 102 * 1024, `${Buffer.byteLength(html)} bytes`);
+  });
+  assert.equal(digestMailInput(o).content.sections!.flatMap((section) => section.items ?? []).length, 15);
+  assert.ok(Buffer.byteLength(buildDigestEmail(o).html) < 100_000);
 }
 
 for (const test of [

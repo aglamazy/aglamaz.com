@@ -51,6 +51,12 @@ export function everyMail(locale: (typeof PREVIEW_LOCALES)[number]): Array<{ nam
       })) as unknown as DigestMailOptions['digest']['photos'],
     },
   });
+  /** More events than a mail can hold, so that the line about the others is seen. */
+  const fullMonth = (): DigestMailOptions => {
+    const month = digest('monthly'), token = 'invented-entry-'.repeat(50);
+    return { ...month, readOnlyToken: token, emailTrackingClickToken: token, digest: { ...month.digest,
+      comingEvents: Array.from({ length: 50 }, (_, i) => event(`event-${i}`, 'birthday', `${p.birthday} ${i + 1}`, 2027, 2 + Math.floor(i / 25), 1 + (i % 25), { words: p.words, photo: i % 6 })) } };
+  };
   const reminderEvents = [
     { eventId: 'moshe', type: 'birthday' as const, eventName: p.birthday, picture: picture(3) },
     { eventId: 'dan', type: 'wedding' as const, eventName: p.wedding, yearsMarried: 25 },
@@ -65,6 +71,7 @@ export function everyMail(locale: (typeof PREVIEW_LOCALES)[number]): Array<{ nam
     { name: 'digest-weekly', input: digestMailInput(digest('weekly')) },
     { name: 'digest-weekly-empty', input: digestMailInput(digest('weekly', true)) },
     { name: 'digest-monthly', input: digestMailInput(digest('monthly')) },
+    { name: 'digest-monthly-full', input: digestMailInput(fullMonth()) },
     { name: 'digest-check', input: digestRehearsalMailInput({ ...digest('weekly'), readOnlyToken: undefined, emailTrackingClickToken: undefined, sendsAt: new Date(Date.UTC(2027, 2, 5, 6)), recipients: [{ email: to, locale, choseLanguage: true }, { email: 'dan@example.test', locale: 'he', choseLanguage: false }] }) },
     ...(['photo', 'blessing', 'post'] as const).map((contentType, n) => ({ name: `tag-${contentType}`, input: family.tagMailInput({ ...base, contentType, firstName: p.reader, taggedByName: p.author, contentLink: link('/app/photos'), ...(contentType === 'post' ? {} : { picture: picture(n) }) }) })),
     { name: 'reminder-one', input: family.inDayMailInput({ ...reminder, events: reminderEvents.slice(0, 1) }) },

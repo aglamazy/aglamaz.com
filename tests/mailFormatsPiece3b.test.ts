@@ -11,7 +11,9 @@ import sharp from 'sharp';
 import { getApps } from 'firebase-admin/app';
 import { checkMail } from 'agents-mail';
 import { toAgentsMailInput, type FamCircleMailInput } from '../src/services/AgentsMailRenderer';
-import { buildDigestEmail, digestMailInput, digestRehearsalMailInput } from '../src/services/DigestMailTemplates';
+import { buildDigestEmail, buildDigestRehearsalEmail, digestMailInput, digestRehearsalMailInput } from '../src/services/DigestMailTemplates';
+import { buildPixelTrackingUrl } from '../src/services/EmailTrackingService';
+import { injectTrackingPixel } from '../src/services/emailTemplates';
 import { MailPictureService, mailPictureService, type StoredFile } from '../src/services/MailPictureService';
 import { DigestCompilerService } from '../src/services/DigestCompilerService';
 import { TranslationService } from '../src/services/TranslationService';
@@ -107,14 +109,15 @@ function typedWordsStayText() {
 }
 
 async function pictureRules() {
-  const image = (format: 'png' | 'jpeg' | 'webp', width = 400, height = 240) =>
+  const image = (format: 'png' | 'jpeg' | 'webp' | 'gif', width = 400, height = 240) =>
     sharp({ create: { width, height, channels: 3, background: '#888' } }).toFormat(format).toBuffer();
   const own = (name: string) => `https://firebasestorage.googleapis.com/v0/b/bucket.example.test/o/${encodeURIComponent(`gallery/u/${name}`)}?alt=media&token=original`;
   const files: Record<string, { bytes: Buffer; token?: string }> = {
     'gallery/u/good_400x400.jpg': { bytes: await image('jpeg'), token: 'lasting,second' },
     'gallery/u/good_400x400.png': { bytes: await image('png'), token: 'lasting' },
     'gallery/u/photo_400x400.webp': { bytes: await image('webp'), token: 'lasting' },
-    'gallery/u/liar_400x400.jpg': { bytes: await image('webp'), token: 'lasting' },
+    'gallery/u/moving_400x400.gif': { bytes: await image('gif'), token: 'lasting' },
+    'gallery/u/liar_400x400.jpg': { bytes: await image('gif'), token: 'lasting' },
     'gallery/u/thin_400x400.jpg': { bytes: await image('jpeg', 400, 15), token: 'lasting' },
     'gallery/u/huge_400x400.jpg': { bytes: await image('jpeg', 4001, 20), token: 'lasting' },
     'gallery/u/closed_400x400.jpg': { bytes: await image('jpeg') },
@@ -137,12 +140,13 @@ async function pictureRules() {
   }, 'the preview, by its own lasting address, with its own size');
   assert.doesNotMatch(good!.url, /expires|signature|GoogleAccessId/i);
   assert.ok(await service.find(own('good.png')));
+  assert.ok(await service.find(own('photo.webp')), 'a photo may be WebP (rule 4.8)');
 
   const errors = console.error;
   console.error = () => {};
   try {
     for (const [reason, address] of Object.entries({
-      'no preview': own('alone.jpg'), WebP: own('photo.webp'), 'WebP under another name': own('liar.jpg'),
+      'no preview': own('alone.jpg'), 'another type': own('moving.gif'), 'another type under a JPEG name': own('liar.jpg'),
       'too thin': own('thin.jpg'), 'too wide': own('huge.jpg'), 'no lasting address': own('closed.jpg'), 'not a picture': own('broken.jpg'),
     })) assert.equal(await service.find(address), null, reason);
     opened.length = 0;
@@ -153,6 +157,57 @@ async function pictureRules() {
     assert.deepEqual(opened, [], 'a foreign address is never opened');
   } finally {
     console.error = errors;
+  }
+}
+
+/** Hebrew, long descriptions, tokens and picture addresses as long as real ones. */
+function largeFamily(past: number, coming: number) {
+  const token = 't'.repeat(745);
+  const words = 'סיפור ארוך על המסיבה ועל כל מי שהגיעו אליה. '.repeat(12);
+  const events = (count: number, month: number, name: string) => Array.from({ length: count }, (_, i) =>
+    digestEvent(`${name}-${i}`, 'birthday', `${name} ${i}.`, [2027, month, i + 1], { description: words, photoUrls: ['stored:sea'] }));
+  const ids = ['1', '2', '3', '4', '5', '6'];
+  const pictures = new Map([...picturesOf('sea', ...ids)].map(([key, file]) => [key, { ...file, url: `https://store.example.test/${'g'.repeat(190)}` }]));
+  return digestOptions('monthly', 'he', {
+    readOnlyToken: token, emailTrackingClickToken: token, pictures,
+    digest: digestPayload({ pastEvents: events(past, 0, 'עבר'), comingEvents: events(coming, 1, 'עתיד'), photos: ids.map((id) => digestPhoto(id)) }),
+  });
+}
+
+function staysUnderTheLimit() {
+  const line = 'יש עוד אירועים בלוח השנה.';
+  const readers = Array.from({ length: 300 }, (_, i) => ({ email: `reader-number-${i}@example.test`, locale: 'he', choseLanguage: false }));
+  const pixel = buildPixelTrackingUrl(ORIGIN, 't'.repeat(745));
+  for (const [past, coming] of [[5, 10], [7, 13], [20, 40], [60, 0]]) {
+    const o = largeFamily(past, coming);
+    const { html } = buildDigestEmail(o);
+    const size = Buffer.byteLength(injectTrackingPixel(html, pixel));
+    assert.ok(size < 100_000, `${past}+${coming}: ${size} bytes`);
+
+    const { sections, body } = digestMailInput(o).content;
+    const names = sections!.flatMap((section) => section.items ?? []).map((item) => /(עבר|עתיד) (\d+)/.exec(item.title)!);
+    const pastLeft = names.filter(([, name]) => name === 'עבר').map(([, , n]) => Number(n));
+    const comingLeft = names.filter(([, name]) => name === 'עתיד').map(([, , n]) => Number(n));
+    const lost = past + coming - names.length;
+    assert.equal(body.includes(line), lost > 0, 'no event is lost without the line, and no line without a lost event');
+    assert.deepEqual(comingLeft, comingLeft.map((_, i) => i), 'the first coming ones stay');
+    assert.deepEqual(pastLeft, pastLeft.map((_, i) => past - pastLeft.length + i), 'the latest past ones stay');
+    if (pastLeft.length < past) assert.equal(comingLeft.length, 0, 'the past goes only after the coming ones');
+    assert.equal(sections!.at(-1)!.pictures!.length, 6, 'the photos stay');
+    if (lost > 0) assert.ok(size > 90_000, `no more is left out than needed: ${size}`);
+    console.log(`  ${past} past, ${coming} coming: ${names.length} shown, ${size} bytes`);
+
+    const check = digestRehearsalMailInput({ ...o, readOnlyToken: undefined, emailTrackingClickToken: undefined, sendsAt: null, recipients: readers.slice(0, 10) });
+    assert.deepEqual(check.content.sections!.slice(0, -1).map((s) => s.items?.map((i) => i.title)), sections!.map((s) => s.items?.map((i) => i.title)), 'the admin sees the events the readers see');
+    assert.equal(check.content.body.includes(line), lost > 0);
+    const long = buildDigestRehearsalEmail({ ...o, sendsAt: null, recipients: readers });
+    assert.ok(Buffer.byteLength(long.html) < 100_000 && long.text.includes('reader-number-299'));
+  }
+  for (const locale of LOCALES) {
+    const o = { ...largeFamily(20, 40), locale };
+    passes(digestMailInput(o));
+    assert.equal(digestMailInput(o).content.body.length, 2);
+    assert.equal(digestMailInput(digestOptions('monthly', locale)).content.body.length, 1, 'a mail that fits has no such line');
   }
 }
 
@@ -289,7 +344,7 @@ async function main() {
   globalThis.fetch = (async () => assert.fail('no network in this test')) as typeof fetch;
   for (const test of [
     everyLanguageAndCadence, emptyWeekStillReads, atMostSixPhotos, picturesBlockedNamesEveryEvent, typedWordsStayText,
-    pictureRules, sentAndPreviewed, rehearsalLeavesTheDigestAlone, noTranslationOrLanguageFailsAsBefore,
+    pictureRules, staysUnderTheLimit, sentAndPreviewed, rehearsalLeavesTheDigestAlone, noTranslationOrLanguageFailsAsBefore,
   ]) {
     await test();
     console.log(`mailFormatsPiece3b.test: ${test.name} ok`);
