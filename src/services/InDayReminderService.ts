@@ -3,6 +3,7 @@
 // the ReminderComputationService pattern used by the lead-time cron.
 
 import type { AnniversaryEvent, AnniversaryType } from '@/entities/Anniversary';
+import type { MailPictureFile } from './MailPictureService';
 import { buildInDayReminderEmail, resolveFamilyMailLocale } from './FamilyMailTemplates';
 
 const IN_DAY_EVENT_TYPES: readonly AnniversaryType[] = ['birthday', 'death', 'wedding'];
@@ -65,8 +66,10 @@ export function planInDaySends(params: {
   manageLinkFor: (memberId: string) => string;
   /** Public memorial page URL per event id, pre-resolved by the caller (isPublic lookup requires Firestore I/O, kept out of this pure function). */
   memorialUrlByEventId?: Record<string, string>;
+  /** The picture a mail may show per event id, found by the caller for the same reason. */
+  pictureByEventId?: Record<string, MailPictureFile>;
 }): InDayEmailPlan[] {
-  const { events, today, members, siteName, siteBaseUrl, calendarUrlFor, manageLinkFor, memorialUrlByEventId } = params;
+  const { events, today, members, siteName, siteBaseUrl, calendarUrlFor, manageLinkFor, memorialUrlByEventId, pictureByEventId } = params;
   const todaysEvents = filterTodaysOccurrences(events, today);
   if (todaysEvents.length === 0) return [];
 
@@ -90,6 +93,7 @@ export function planInDaySends(params: {
           eventId: ev.id, type: ev.type, eventName: ev.name,
           yearsMarried: ev.type === 'wedding' ? computeYearsMarried(ev, today) : undefined,
           memorialUrl: memorialUrlByEventId?.[ev.id],
+          picture: pictureByEventId?.[ev.id],
         })),
         calendarUrl, manageLink: manageLinkFor(member.memberId),
       });

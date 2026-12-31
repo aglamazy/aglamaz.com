@@ -1,5 +1,6 @@
 import type { AnniversaryType } from '@/entities/Anniversary';
 import type { MailContent } from 'agents-mail';
+import type { MailPictureFile } from './MailPictureService';
 import { renderFamCircleMail, type FamCircleMailInput } from './AgentsMailRenderer';
 
 export type FamilyMailLocale = 'he' | 'en' | 'tr' | 'ar';
@@ -84,24 +85,24 @@ export function buildBlogDecisionEmail(o: BlogDecisionMailOptions) { return rend
 
 export type TaggedContentType = 'blessing' | 'photo' | 'post';
 const tagCopy = {
-  he: { title: (name: string, type: string) => `${name} תייג/ה אותך ב${type}`, preview: 'יש תיוג חדש שלך באתר המשפחה.', body: 'אפשר לפתוח את התיוג ולראות מה המשפחה שיתפה.', button: 'צפייה בתיוג', footer: (site: string) => `נשלח מ${site} כי בן או בת משפחה תייגו אותך.`, types: { blessing: 'ברכה', photo: 'תמונה', post: 'פוסט' } },
-  en: { title: (name: string, type: string) => `${name} tagged you in a ${type}`, preview: 'You have a new tag on your family site.', body: 'Open the tag to see what your family shared.', button: 'View the tag', footer: (site: string) => `${site} sent this because a family member tagged you.`, types: { blessing: 'blessing', photo: 'photo', post: 'post' } },
-  tr: { title: (name: string, type: string) => `${name} seni bir ${type} etiketledi`, preview: 'Aile sitende yeni bir etiketin var.', body: 'Ailenin ne paylaştığını görmek için etiketi açabilirsin.', button: 'Etiketi gör', footer: (site: string) => `Bir aile üyesi seni etiketlediği için bu e-posta ${site} sitesinden gönderildi.`, types: { blessing: 'tebrikte', photo: 'fotoğrafta', post: 'yazıda' } },
-  ar: { title: (name: string, type: string) => `أشار إليك ${name} في ${type}`, preview: 'هناك إشارة جديدة إليك على موقع العائلة.', body: 'افتح الإشارة لترى ما شاركته عائلتك.', button: 'عرض الإشارة', footer: (site: string) => `أرسل ${site} هذه الرسالة لأن أحد أفراد العائلة أشار إليك.`, types: { blessing: 'تهنئة', photo: 'صورة', post: 'تدوينة' } },
+  he: { title: (name: string, type: string) => `${name} תייג/ה אותך ב${type}`, photo: 'התמונה שבתיוג', preview: 'יש תיוג חדש שלך באתר המשפחה.', body: 'אפשר לפתוח את התיוג ולראות מה המשפחה שיתפה.', button: 'צפייה בתיוג', footer: (site: string) => `נשלח מ${site} כי בן או בת משפחה תייגו אותך.`, types: { blessing: 'ברכה', photo: 'תמונה', post: 'פוסט' } },
+  en: { title: (name: string, type: string) => `${name} tagged you in a ${type}`, photo: 'The picture in the tag', preview: 'You have a new tag on your family site.', body: 'Open the tag to see what your family shared.', button: 'View the tag', footer: (site: string) => `${site} sent this because a family member tagged you.`, types: { blessing: 'blessing', photo: 'photo', post: 'post' } },
+  tr: { title: (name: string, type: string) => `${name} seni bir ${type} etiketledi`, photo: 'Etiketteki fotoğraf', preview: 'Aile sitende yeni bir etiketin var.', body: 'Ailenin ne paylaştığını görmek için etiketi açabilirsin.', button: 'Etiketi gör', footer: (site: string) => `Bir aile üyesi seni etiketlediği için bu e-posta ${site} sitesinden gönderildi.`, types: { blessing: 'tebrikte', photo: 'fotoğrafta', post: 'yazıda' } },
+  ar: { title: (name: string, type: string) => `أشار إليك ${name} في ${type}`, photo: 'الصورة التي في الإشارة', preview: 'هناك إشارة جديدة إليك على موقع العائلة.', body: 'افتح الإشارة لترى ما شاركته عائلتك.', button: 'عرض الإشارة', footer: (site: string) => `أرسل ${site} هذه الرسالة لأن أحد أفراد العائلة أشار إليك.`, types: { blessing: 'تهنئة', photo: 'صورة', post: 'تدوينة' } },
 } as const;
-export interface TagMailOptions extends FamilyMailOptions { firstName: string; taggedByName: string; contentType: TaggedContentType; contentLink: string }
+export interface TagMailOptions extends FamilyMailOptions { firstName: string; taggedByName: string; contentType: TaggedContentType; contentLink: string; picture?: MailPictureFile }
 export function tagMailInput(o: TagMailOptions): FamCircleMailInput {
   const l = resolveFamilyMailLocale(o.locale), c = common[l], t = tagCopy[l];
   const title = t.title(o.taggedByName, t.types[o.contentType]);
-  // picture: famcircle#229 piece 4
   return input(o, title, 'report', {
     preview: t.preview, headline: title, lead: c.greeting(o.firstName), body: [t.body],
+    ...(o.picture ? { pictures: [{ ...o.picture, alt: t.photo, link: o.contentLink }] } : {}),
     button: { label: t.button, url: o.contentLink }, footer: t.footer(o.siteName),
   });
 }
 export function buildTagNotificationEmail(o: TagMailOptions) { return renderFamCircleMail(tagMailInput(o)); }
 
-export interface InDayEventItem { eventId: string; type: AnniversaryType; eventName: string; yearsMarried?: number; memorialUrl?: string }
+export interface InDayEventItem { eventId: string; type: AnniversaryType; eventName: string; yearsMarried?: number; memorialUrl?: string; picture?: MailPictureFile }
 function hebrewYearsPhrase(years: number): string {
   if (years === 1) return 'שנה אחת';
   if (years === 2) return 'שנתיים';
@@ -125,11 +126,10 @@ export function inDayMailInput(o: InDayMailOptions): FamCircleMailInput {
   const day = new Date(Date.UTC(o.date.getFullYear(), o.date.getMonth(), o.date.getDate()));
   const date = new Intl.DateTimeFormat(l, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).format(day);
   const subjectDate = new Intl.DateTimeFormat(l, { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).format(day);
-  const items = o.events.map((e) => ({
-    title: familyEventTitle(l, e.type, e.eventName, e.yearsMarried),
-    button: { label: c.events[e.type], url: e.memorialUrl || o.calendarUrl },
-  }));
-  // picture: famcircle#229 piece 4
+  const items = o.events.map((e) => {
+    const title = familyEventTitle(l, e.type, e.eventName, e.yearsMarried), url = e.memorialUrl || o.calendarUrl;
+    return { title, ...(e.picture ? { picture: { ...e.picture, alt: title, link: url } } : {}), button: { label: c.events[e.type], url } };
+  });
   return input(o, `${items.length === 1 ? items[0].title : t.count(items.length)} — ${subjectDate}`, 'report', {
     preview: t.preview, headline: t.headline, lead: date, body: [t.body], items,
     button: { label: c.calendar, url: o.calendarUrl },

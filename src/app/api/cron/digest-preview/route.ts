@@ -17,6 +17,7 @@ import { withServiceCall } from 'agents-observe/next';
 import { reportCronSchedulerRejected } from '@/services/CronAuthReport';
 import { SiteRepository } from '@/repositories/SiteRepository';
 import { MemberRepository } from '@/repositories/MemberRepository';
+import { mailErrorText } from '@/utils/mailLog';
 import { nextWeeklyFireDate, nextMonthlyFireDate } from '@/services/DigestScheduleService';
 import { buildDigestPreview, sendDigestPreviewEmails, SiteDefaultLocaleMissingError } from '@/services/DigestPreviewRenderer';
 import type { DigestCadence } from '@/repositories/DigestSendRepository';
@@ -91,7 +92,7 @@ async function getHandler(request: NextRequest) {
         sent += result.sent;
         failed += result.failed;
         for (const e of result.errors) {
-          console.error(`[cron/digest-preview] send failed site=${siteId} cadence=${cadence} to=${e.to}:`, e.error);
+          console.error(`[cron/digest-preview] send failed site=${siteId} cadence=${cadence}: ${mailErrorText(e.error)}`);
         }
       } catch (err) {
         if (err instanceof SiteDefaultLocaleMissingError) {

@@ -222,7 +222,7 @@ const postHandler = async (request: Request, context: GuardContext & { params: P
       const taggedByName = author?.displayName || user.email || 'Someone';
       try {
         const appUrl = await getBaseUrlForSite(post.siteId);
-        await TagNotificationService.notifyTaggedMembers({
+        TagNotificationService.notifyAfterResponse({
           siteId: post.siteId,
           taggedMemberIds: validTaggedMemberIds,
           taggedByMemberId: user.userId,
@@ -335,7 +335,7 @@ const putHandler = async (request: Request, context: GuardContext & { params: Pr
       const taggedByName = editor?.displayName || user.email || 'Someone';
       try {
         const appUrl = await getBaseUrlForSite(existing.siteId);
-        await TagNotificationService.notifyTaggedMembers({
+        TagNotificationService.notifyAfterResponse({
           siteId: existing.siteId,
           taggedMemberIds: newlyTaggedMemberIds,
           taggedByMemberId: user.userId,

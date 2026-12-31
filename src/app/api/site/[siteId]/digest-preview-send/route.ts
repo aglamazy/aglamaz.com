@@ -5,6 +5,7 @@
 // (DigestSendRepository is untouched here), so it can be re-run any number of times.
 import { withAdminGuard } from '@/lib/withAdminGuard';
 import { GuardContext } from '@/app/api/types';
+import { mailErrorText } from '@/utils/mailLog';
 import { nextCadenceToFire } from '@/services/DigestScheduleService';
 import { buildDigestPreview, sendDigestPreviewEmails, SiteDefaultLocaleMissingError, type DigestPreview } from '@/services/DigestPreviewRenderer';
 
@@ -47,7 +48,7 @@ const postHandler = async (request: Request, context: GuardContext) => {
   const name = (context.member?.firstName || context.member?.displayName) as string | undefined;
   const { failed, errors } = await sendDigestPreviewEmails([{ email: adminEmail, name }], preview, siteId);
   if (failed > 0) {
-    console.error('[digest-preview-send] send failed', errors[0]?.error);
+    console.error(`[digest-preview-send] send failed: ${mailErrorText(errors[0]?.error)}`);
     return Response.json({ error: 'Failed to send preview' }, { status: 500 });
   }
 

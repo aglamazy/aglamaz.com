@@ -1,5 +1,5 @@
 // Uses plain fetch — no Resend SDK dependency needed.
-// Sending is gated on RESEND_API_KEY; missing key → log + no-op, never throws.
+// Sending is gated on RESEND_API_KEY; missing key → no-op, never throws (EmailService logs it as skipped).
 
 import { injectTrackingPixel } from './emailTemplates';
 import { signEmailTrackingToken, buildPixelTrackingUrl, type EmailTrackingIdentity } from './EmailTrackingService';
@@ -39,7 +39,6 @@ export class ResendService {
    */
   static async deliver(params: TransactionalEmailParams): Promise<{ accepted: boolean; messageId?: string }> {
     if (!ResendService.isEnabled()) {
-      console.log('[ResendService] RESEND_API_KEY not configured — skipping email to', params.to);
       return { accepted: false };
     }
 

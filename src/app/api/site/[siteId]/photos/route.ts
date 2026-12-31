@@ -104,7 +104,7 @@ const postHandler = async (request: Request, context: GuardContext) => {
       const taggedByName = author?.displayName || user.email || 'Someone';
       try {
         const appUrl = await getBaseUrlForSite(photo.siteId);
-        await TagNotificationService.notifyTaggedMembers({
+        TagNotificationService.notifyAfterResponse({
           siteId: photo.siteId,
           taggedMemberIds: validTaggedMemberIds,
           taggedByMemberId: user.userId,

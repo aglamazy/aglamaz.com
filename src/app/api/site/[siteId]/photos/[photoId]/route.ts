@@ -163,7 +163,7 @@ const putHandler = async (request: Request, context: GuardContext & { params: Pr
         const taggedByName = editor?.displayName || user.email || 'Someone';
         try {
           const appUrl = await getBaseUrlForSite(photo.siteId);
-          await TagNotificationService.notifyTaggedMembers({
+          TagNotificationService.notifyAfterResponse({
             siteId: photo.siteId,
             taggedMemberIds: newlyTagged,
             taggedByMemberId: user.userId,

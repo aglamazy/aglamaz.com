@@ -1,3 +1,4 @@
+import { mailErrorText } from '@/utils/mailLog';
 import { withMemberGuard } from '@/lib/withMemberGuard';
 import { withReadableGuard } from '@/lib/withReadableGuard';
 import { AnniversaryRepository } from '@/repositories/AnniversaryRepository';
@@ -108,7 +109,7 @@ const postHandler = async (request: Request, context: GuardContext) => {
           authorName: (member as any).firstName || (member as any).displayName || user.email || '',
         });
       } catch (inviteError) {
-        console.error('[anniversaries] failed to send honoree blessing link', inviteError);
+        console.error(`[anniversaries] failed to send honoree blessing link: ${mailErrorText(inviteError)}`);
       }
     }
 

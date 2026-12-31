@@ -1,4 +1,5 @@
 import { google } from 'googleapis';
+import { mailErrorText } from '@/utils/mailLog';
 import type { HealthCheckResult } from '@/types/health';
 
 export interface EmailData {
@@ -25,7 +26,7 @@ export class GmailService {
       refresh_token: process.env.GMAIL_REFRESH_TOKEN,
     });
     oauth2Client.getAccessToken().catch((e) => {
-      console.error('Access token probe failed:', e?.response?.data || e);
+      console.error('[mail] Gmail access token probe failed:', mailErrorText(e));
     });
     const gmail = google.gmail({ version: 'v1', auth: oauth2Client });
     return new GmailService(gmail);
@@ -100,11 +101,9 @@ export class GmailService {
         },
       });
 
-      console.log(`Email sent successfully to ${to}`);
       const id = res?.data?.id;
       return { accepted: true, messageId: typeof id === 'string' ? id : undefined };
     } catch (error) {
-      console.error('Error sending email:', error);
       const reason = error instanceof Error ? error.message : String(error);
       throw new Error(`Failed to send email: ${reason}`);
     }

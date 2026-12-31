@@ -115,7 +115,7 @@ const postHandler = async (request: Request, context: GuardContext & { params: P
       try {
         const appUrl = await getBaseUrlForSite(blessing.siteId);
         const event = await new AnniversaryRepository().getById(blessingPage.eventId);
-        await TagNotificationService.notifyTaggedMembers({
+        TagNotificationService.notifyAfterResponse({
           siteId: blessing.siteId,
           taggedMemberIds: validTaggedMemberIds,
           taggedByMemberId: user.userId,

@@ -147,7 +147,7 @@ export class MemberRepository {
       }
       return this.hydrateMember(snap.docs[0], opts?.locale);
     } catch (error) {
-      console.error('[member][repo] failed to load member by email', { siteId, email }, error);
+      console.error('[member][repo] failed to load member by email', { siteId }, error);
       throw new Error('Failed to load member');
     }
   }

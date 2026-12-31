@@ -33,9 +33,6 @@ export async function POST(
 
     if (spamProbability >= 50) {
       console.log('Blocked spam submission', {
-        name,
-        email,
-        message,
         honeyputValue,
         timeToSubmitMs,
         spamProbability,

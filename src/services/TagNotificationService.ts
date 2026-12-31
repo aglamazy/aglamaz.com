@@ -1,12 +1,14 @@
 // Event-triggered notification path (parallel to the date-computed cron/reminders pipeline):
 // fires immediately at content-write time instead of waiting for a poll pass.
 
+import { after } from 'next/server';
 import { MemberRepository } from '@/repositories/MemberRepository';
 import { buildTagNotificationEmail, resolveFamilyMailLocale, type TaggedContentType } from './FamilyMailTemplates';
 import { SiteRepository } from '@/repositories/SiteRepository';
 import { resolveDigestSiteName } from './DigestTemplateService';
 import { getBaseUrlForSite } from '@/utils/serverUrls';
 import { emailService } from '@/services/EmailService';
+import { mailPictureService } from '@/services/MailPictureService';
 
 export interface NotifyTaggedMembersParams {
   siteId: string;
@@ -35,11 +37,20 @@ export class TagNotificationService {
     return unique.filter((id, i) => members[i]?.siteId === siteId);
   }
 
+  /**
+   * For a route: the answer goes out at once, the mails after it. A photo tagged while it is
+   * uploaded has no preview yet, and the wait for it must not hold the request.
+   */
+  static notifyAfterResponse(params: NotifyTaggedMembersParams): void {
+    after(() => TagNotificationService.notifyTaggedMembers(params));
+  }
+
   /** Sends a "you were tagged" email to each member, skipping the tagger and members without an email. */
   static async notifyTaggedMembers(params: NotifyTaggedMembersParams): Promise<void> {
     const { siteId, taggedMemberIds, taggedByMemberId, taggedByName, contentType, contentLink } = params;
-    if (!taggedMemberIds.length) return;
+    if (!taggedMemberIds.some((memberId) => memberId !== taggedByMemberId)) return;
 
+    const picture = params.imageUrl ? await mailPictureService.findSoon(params.imageUrl) : null;
     const memberRepo = new MemberRepository();
 
     for (const memberId of taggedMemberIds) {
@@ -58,7 +69,7 @@ export class TagNotificationService {
           to: member.email, locale: lang, siteBaseUrl: origin,
           siteName: resolveDigestSiteName(site, lang, siteId),
           firstName: member.firstName || member.displayName || member.email,
-          taggedByName, contentType, contentLink,
+          taggedByName, contentType, contentLink, ...(picture ? { picture } : {}),
         });
 
         await emailService.send({
