@@ -44,13 +44,17 @@ export async function sendHonoreeBlessingLink(params: {
   if (honoreeMemberId) {
     const memberRepo = new MemberRepository();
     const member = await memberRepo.getById(honoreeMemberId);
+    // The id comes from the event form: the private reading link never leaves this family.
+    if (member && member.siteId !== siteId) {
+      throw new Error(`Honoree of event ${event.id} is not a member of its site`);
+    }
     targetEmail = member?.email;
     honoreeName = member?.firstName || member?.displayName || event.name;
   } else {
     targetEmail = honoreeEmail;
   }
   if (!targetEmail) {
-    throw new Error(`No resolvable email for event ${event.id} honoree (memberId=${honoreeMemberId}, email=${honoreeEmail})`);
+    throw new Error(`No resolvable email for event ${event.id} honoree (memberId=${honoreeMemberId})`);
   }
 
   const blessingPageRepo = new BlessingPageRepository();

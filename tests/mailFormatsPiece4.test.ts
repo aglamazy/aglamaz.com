@@ -20,6 +20,13 @@ import { TagNotificationService } from '../src/services/TagNotificationService';
 import { EmailService, emailService, type EmailSendRequest } from '../src/services/EmailService';
 import { MemberRepository } from '../src/repositories/MemberRepository';
 import { SiteRepository } from '../src/repositories/SiteRepository';
+import { BlessingPageRepository } from '../src/repositories/BlessingPageRepository';
+import { BlessingMagicLinkRepository } from '../src/repositories/BlessingMagicLinkRepository';
+import { notificationPreferencesRepository } from '../src/repositories/NotificationPreferencesRepository';
+import { resolveDigestRecipients } from '../src/services/DigestSendPlanService';
+import { notifyAdminsOfPendingBlogReview } from '../src/services/BlogReviewNotificationService';
+import { sendHonoreeBlessingLink } from '../src/services/HonoreeInviteService';
+import { makeFakeFirestore } from './helpers/fakeFirestore';
 import { mailErrorText } from '../src/utils/mailLog';
 
 // Keys made for this run only; the proxy reads one when it loads.
@@ -119,6 +126,47 @@ async function tagMailsGoOnlyToTheirOwnSite() {
   }
 }
 
+/** Real member queries over two families: a mail of site A reaches nobody who is only in site B. */
+async function noMailCrossesToAnotherFamily() {
+  const db = makeFakeFirestore() as unknown as FirebaseFirestore.Firestore;
+  const members = new MemberRepository(db);
+  const by = { kind: 'human', id: 'x' } as const;
+  for (const site of ['site-a', 'site-b']) for (const role of ['admin', 'member'] as const) {
+    await members.create({ siteId: site, uid: `${site}-${role}`, role, email: `${role}@${site}.example.test`, firstName: role, defaultLocale: 'en' }, by, { id: `${site}-${role}` });
+  }
+  const sent: EmailSendRequest[] = [];
+  let links = 0;
+  const event = (type: string) => ({ id: 'e', siteId: 'site-a', ownerId: 'o', name: 'Noa', type, year: 2027, month: 0, day: 5, isAnnual: true }) as any;
+  const stubs: Array<[any, string, unknown]> = [
+    [MemberRepository.prototype, 'getDb', () => db],
+    [SiteRepository.prototype, 'get', async () => ({ id: 'site-a', name: 'Example Family', defaultLocale: 'en' })],
+    [SiteRepository.prototype, 'getDomainBySiteId', async () => 'family.example.test'],
+    [notificationPreferencesRepository, 'get', async () => ({ magazineCadence: 'weekly', inDayRemindersEnabled: true })],
+    [BlessingPageRepository.prototype, 'create', async () => ({ id: 'page', slug: 'page' })],
+    [BlessingMagicLinkRepository.prototype, 'create', async () => { links += 1; return { token: 'invented' }; }],
+    [emailService, 'send', async (request: EmailSendRequest) => { sent.push(request); return true; }],
+  ];
+  const before = stubs.map(([target, name]) => Object.getOwnPropertyDescriptor(target, name));
+  for (const [target, name, value] of stubs) target[name] = value;
+  try {
+    const { recipients } = await resolveDigestRecipients('site-a', 'weekly', 'w', { onlyUnsent: false });
+    assert.deepEqual(recipients.map(({ member }) => member.id).sort(), ['site-a-admin', 'site-a-member']);
+    // The reminder run reads its readers with the same query.
+    assert.match(fs.readFileSync(path.join(ROOT, 'src/app/api/cron/in-day-reminders/route.ts'), 'utf8'), /memberRepo\.listActiveMembers\(siteId\)/);
+
+    await notifyAdminsOfPendingBlogReview({ siteId: 'site-a', postId: 'p', postTitle: 'A post', reviewToken: 'invented' });
+    assert.deepEqual(sent.map((mail) => mail.to), ['admin@site-a.example.test']);
+
+    sent.length = 0;
+    await sendHonoreeBlessingLink({ event: event('birthday'), honoreeMemberId: 'site-a-member', authorName: 'Tom' });
+    assert.deepEqual([sent.map((mail) => mail.to), links], [['member@site-a.example.test'], 1]);
+    await assert.rejects(sendHonoreeBlessingLink({ event: event('birthday'), honoreeMemberId: 'site-b-member', authorName: 'Tom' }), /not a member of its site/);
+    assert.deepEqual([sent.length, links], [1, 1], 'no mail, and no private link was made');
+  } finally {
+    stubs.forEach(([target, name], i) => { if (before[i]) Object.defineProperty(target, name, before[i]!); else delete target[name]; });
+  }
+}
+
 function walk(dir: string): string[] {
   return fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry) =>
     entry.isDirectory() ? walk(path.join(dir, entry.name)) : [path.join(dir, entry.name)]);
@@ -212,7 +260,7 @@ function libraryIsPinnedToOneCommit() {
 
 async function main() {
   for (const test of [
-    templatesHoldTheirPicture, reminderPlanPassesThePicture, freshPhotoIsWaitedForWithALimit, tagMailsGoOnlyToTheirOwnSite,
+    templatesHoldTheirPicture, reminderPlanPassesThePicture, freshPhotoIsWaitedForWithALimit, tagMailsGoOnlyToTheirOwnSite, noMailCrossesToAnotherFamily,
     noRequestWaitsForATagMail, oneLinePerSendWithoutAddress, onlyTheLogoIsOpen, previewCommand, libraryIsPinnedToOneCommit,
   ]) {
     await test();
