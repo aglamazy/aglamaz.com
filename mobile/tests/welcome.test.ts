@@ -7,7 +7,7 @@ import type { WelcomeScreenProps } from '../src/WelcomeScreen';
 
 const names = (list: string) => Object.fromEntries(list.split(' ').map((name) => [name, name]));
 const STUBS: Record<string, unknown> = {
-  'react-native': { ...names('View Text Pressable ScrollView ActivityIndicator'), StyleSheet: { create: (styles: unknown) => styles } },
+  'react-native': { ...names('View Text Pressable ScrollView ActivityIndicator Modal'), StyleSheet: { create: (styles: unknown) => styles } },
   'react-native-svg': { __esModule: true, default: 'Svg', ...names('Path Circle') },
 };
 const load = (Module as any)._load;
@@ -20,6 +20,7 @@ function expand(element: any): Array<Node | string> {
   if (Array.isArray(element)) return element.flatMap(expand);
   if (typeof element !== 'object') return [String(element)];
   if (typeof element.type === 'function') return expand(element.type(element.props));
+  if (element.type === 'Modal' && !element.props.visible) return [];
   if (typeof element.type === 'symbol') return expand(element.props.children);
   return [{ type: element.type, props: element.props, children: expand(element.props.children) }];
 }
@@ -30,19 +31,21 @@ const flat = (style: any): Record<string, any> => (Array.isArray(style) ? Object
 async function main() {
   const { WelcomeScreen } = await import('../src/WelcomeScreen');
   const { labelsFor } = await import('../src/labels');
+  const { RESTART_LINES } = await import('@/shared/i18n/appLocale');
   const { WELCOME_LABELS } = await import('@/shared/welcome/welcomePage');
 
   function show(rest: Partial<WelcomeScreenProps> = {}) {
-    const seen = { targets: [] as WelcomeTarget[], links: [] as string[], retries: 0 };
+    const seen = { targets: [] as WelcomeTarget[], links: [] as string[], retries: 0, opened: [] as boolean[], languages: [] as string[] };
     const tree = expand(WelcomeScreen({
-      locale: 'he', siteUrl: 'https://family.example.test', site: null, failed: false, busy: false, error: null, year: 2027, insets: { top: 0, bottom: 0 },
-      onRetry: () => { seen.retries += 1; }, onTarget: (t) => { seen.targets.push(t); }, onLink: (l) => { seen.links.push(l); }, ...rest,
+      locale: 'he', siteUrl: 'https://family.example.test', site: null, failed: false, busy: false, error: null, year: 2027, choosing: false, mustReopen: false, insets: { top: 0, bottom: 0 },
+      onRetry: () => { seen.retries += 1; }, onTarget: (t) => { seen.targets.push(t); }, onLink: (l) => { seen.links.push(l); },
+      onChoosing: (open) => { seen.opened.push(open); }, onLanguage: (l) => { seen.languages.push(l); }, ...rest,
     }));
-    const nodes = all(tree);
+    const nodes = all(tree).filter((n) => n.type !== 'Modal');
     return { seen, nodes, buttons: nodes.filter((n) => n.type === 'Pressable'), texts: nodes.filter((n) => n.type === 'Text').map(textOf) };
   }
   const site = { name: 'Levi', aboutFamily: '<h2>Life begins here</h2><p>Write to <a href="../contact">us</a>!</p><p onclick="x()">Two: <a href="https://a.example.test">one</a> <a href="mailto:b@example.test">two</a> <a href="javascript:x">three</a></p>' };
-  const always = WELCOME_LABELS.filter((key) => !['welcomeToSite', 'allRightsReserved', 'somethingWentWrong', 'reloadPage'].includes(key));
+  const always = WELCOME_LABELS.filter((key) => !['welcomeToSite', 'allRightsReserved', 'somethingWentWrong', 'reloadPage', 'changeLanguage'].includes(key));
 
   for (const locale of ['he', 'en', 'tr', 'ar'] as const) {
     const t = labelsFor(locale);
@@ -67,11 +70,12 @@ async function main() {
   // Each button leads somewhere, and is 48 dp high or more by its style.
   const { buttons, seen, nodes } = show({ site });
   for (const button of buttons) {
-    const before = seen.targets.length + seen.links.length;
+    const count = () => seen.targets.length + seen.links.length + seen.opened.length;
+    const before = count();
     button.props.onPress();
-    assert.equal(seen.targets.length + seen.links.length, before + 1, `no dead button: ${textOf(button)}`);
+    assert.equal(count(), before + 1, `no dead button: ${textOf(button)}`);
     const style = flat(button.props.style);
-    const inner = Math.max(0, ...all(button.children).map((n) => flat(n.props.style).height ?? 0)) + 2 * (style.padding ?? 0);
+    const inner = Math.max(style.height ?? 0, ...all(button.children).map((n) => flat(n.props.style).height ?? 0)) + 2 * (style.padding ?? 0);
     assert.ok(Math.max(style.minHeight ?? 0, inner) >= 48, `48 dp: ${textOf(button)}`);
     assert.ok(button.props.accessibilityRole);
   }
@@ -83,7 +87,21 @@ async function main() {
     assert.ok(flat(node.props.style).height === undefined && node.props.numberOfLines === undefined && node.props.allowFontScaling !== false);
   }
   assert.ok(show({ error: 'did not open' }).texts.includes('did not open'));
-  assert.equal(show({ busy: true }).buttons[0].props.disabled, true);
+  // The language button, in the bar: named for a screen reader, and closed while a login runs.
+  assert.deepEqual(seen.opened, [true]);
+  assert.equal(buttons[0].props['aria-label'], labelsFor('he').changeLanguage);
+  assert.ok(show({ busy: true }).buttons.slice(0, 2).every((button) => button.props.disabled === true));
+  for (const locale of ['he', 'en', 'tr', 'ar'] as const) {
+    const sheet = show({ locale, choosing: true });
+    assert.ok(sheet.texts.includes(labelsFor(locale).changeLanguage));
+    const list = sheet.buttons.filter((b) => 'aria-selected' in b.props && b.props.accessibilityRole === 'button');
+    assert.deepEqual(list.map(textOf), ['English', 'עברית', 'Türkçe', 'العربية'], "the site's list, in its order");
+    list.forEach((b) => { assert.ok(flat(b.props.style).minHeight >= 48); b.props.onPress(); });
+    assert.deepEqual(sheet.seen.languages.sort(), ['ar', 'en', 'he', 'tr'].filter((l) => l !== locale));
+    assert.deepEqual(sheet.seen.opened, [false], 'the present language only closes the list');
+    assert.ok(show({ locale, mustReopen: true }).texts.includes(RESTART_LINES[locale].reopen));
+    assert.ok(!show({ locale }).texts.includes(RESTART_LINES[locale].reopen));
+  }
   console.log('welcome: labels and logo without a network, retry, no dead button, 48 dp, only safe links passed');
 }
 main().catch((error) => { console.error(error); process.exit(1); });

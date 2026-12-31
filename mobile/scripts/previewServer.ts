@@ -8,9 +8,6 @@ export const PREVIEW_HOST = '127.0.0.1';
 const PROXIED_PATH = '/api/site';
 const WIDTHS = [360, 412] as const;
 const HEIGHT = 800;
-/** The site's languages; the first is the app's own. */
-const LOCALES = ['he', 'en', 'tr', 'ar'] as const;
-const RTL = ['he', 'ar'];
 const TYPES: Record<string, string> = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8',
   '.json': 'application/json', '.map': 'application/json', '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml',
@@ -27,19 +24,14 @@ export interface PreviewServerOptions {
   fetchImpl?: typeof fetch;
 }
 
-type Locale = typeof LOCALES[number];
-const localeOf = (url: URL): Locale => LOCALES.find((l) => l === url.searchParams.get('locale')) ?? LOCALES[0];
-
-function framePage(width: number, locale: Locale): string {
-  const link = (w: number, l: Locale, text: string) =>
-    (w === width && l === locale ? `<strong>${text}</strong>` : `<a href="/?width=${w}&amp;locale=${l}">${text}</a>`);
-  const choices = `${WIDTHS.map((w) => link(w, locale, `${w} px`)).join(' ')} | ${LOCALES.map((l) => link(width, l, l)).join(' ')}`;
+function framePage(width: number): string {
+  const choices = WIDTHS.map((w) => (w === width ? `<strong>${w} px</strong>` : `<a href="/?width=${w}">${w} px</a>`)).join(' ');
   return `<!DOCTYPE html>
 <html lang="en">
 <head><meta charset="utf-8"><title>FamCircle app preview</title><link rel="icon" href="data:,">
 <style>body{margin:0;padding:16px;background:#e5e7eb;font-family:sans-serif;text-align:center}iframe{display:block;margin:12px auto;border:1px solid #6b7280;background:#fff}</style></head>
 <body><div>FamCircle app preview, login works only on the phone. ${choices}</div>
-<iframe title="app" src="/login?locale=${locale}" width="${width}" height="${HEIGHT}"></iframe></body>
+<iframe title="app" src="/login" width="${width}" height="${HEIGHT}"></iframe></body>
 </html>`;
 }
 
@@ -62,7 +54,7 @@ export function createPreviewServer({ webRoot, siteOrigin, fetchImpl = fetch }: 
     answer(res, upstream.status, upstream.headers.get('content-type') ?? 'application/json', Buffer.from(await upstream.arrayBuffer()));
   }
 
-  async function serveApp(res: ServerResponse, pathname: string, locale: Locale) {
+  async function serveApp(res: ServerResponse, pathname: string) {
     const file = path.resolve(root, `.${pathname}`);
     if (file !== root && !file.startsWith(root + path.sep)) return answer(res, 403, TYPES['.json'], '{"error":"Refused"}');
     const type = TYPES[path.extname(file)];
@@ -74,10 +66,7 @@ export function createPreviewServer({ webRoot, siteOrigin, fetchImpl = fetch }: 
       }
     }
     // Every screen of the app is the one exported page; the app reads the path itself.
-    // The phone lays Hebrew and Arabic out right to left through I18nManager, which does nothing on the web.
-    const direction = RTL.includes(locale) ? 'rtl' : 'ltr';
-    const page = (await readFile(path.join(root, 'index.html'), 'utf8')).replace(/<html[^>]*>/, `<html lang="${locale}" dir="${direction}">`)
-      .replace('</head>', '<link rel="icon" href="data:,"></head>');
+    const page = (await readFile(path.join(root, 'index.html'), 'utf8')).replace('</head>', '<link rel="icon" href="data:,"></head>');
     return answer(res, 200, TYPES['.html'], page);
   }
 
@@ -91,9 +80,9 @@ export function createPreviewServer({ webRoot, siteOrigin, fetchImpl = fetch }: 
     if (pathname === '/api' || pathname.startsWith('/api/')) return answer(res, 403, TYPES['.json'], '{"error":"Not in the preview"}');
     if (pathname === '/') {
       const width = WIDTHS.find((w) => String(w) === url.searchParams.get('width')) ?? WIDTHS[0];
-      return answer(res, 200, TYPES['.html'], framePage(width, localeOf(url)));
+      return answer(res, 200, TYPES['.html'], framePage(width));
     }
-    return serveApp(res, pathname, localeOf(url));
+    return serveApp(res, pathname);
   }
 
   return createServer((req, res) => {

@@ -15,7 +15,7 @@ import { createMobileAuth, createTokenSession, type TokenPair, type TokenStore }
 import { apiRoutePaths, getApiPath } from '../../src/shared/routes';
 import { parseJwtPayload } from '../../src/shared/auth/token';
 import { homeCalls, siteIdFrom } from '../src/homeCalls';
-import { APP_LOCALE } from '../src/rtl';
+import { APP_FALLBACK_LOCALE } from '../../src/shared/i18n/appLocale';
 
 const baseUrl = process.argv[2] ?? 'http://localhost:3000';
 const env = dotenv.config({ path: join(__dirname, '..', '..', '.env.local'), quiet: true }).parsed ?? {};
@@ -90,7 +90,7 @@ async function main() {
   // createApiClient calls the global fetch; record each status it gets.
   globalThis.fetch = recordingFetch;
   try {
-    for (const call of homeCalls(APP_LOCALE)) {
+    for (const call of homeCalls(APP_FALLBACK_LOCALE)) {
       statuses.length = 0;
       const siteId = apiRoutePaths[call.route].includes('{siteId}') ? await getSiteId() : '';
       const path = getApiPath(call.route, siteId, undefined, call.queryParams);

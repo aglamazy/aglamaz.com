@@ -4,7 +4,7 @@
   "private": true,
   "main": "expo-router/entry",
   "scripts": {
-    "test": "tsx tests/rtl.test.ts && tsx tests/session.test.ts && tsx tests/homeCalls.test.ts && tsx tests/config.test.ts && tsx tests/preview.test.ts && tsx tests/welcome.test.ts",
+    "test": "tsx tests/language.test.ts && tsx tests/session.test.ts && tsx tests/homeCalls.test.ts && tsx tests/config.test.ts && tsx tests/preview.test.ts && tsx tests/welcome.test.ts",
     "typecheck": "tsc --noEmit -p .",
     "contract-smoke": "tsx scripts/contract-smoke.ts",
     "export:android": "expo export --platform android",

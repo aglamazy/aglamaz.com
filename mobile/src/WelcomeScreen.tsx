@@ -1,5 +1,6 @@
 import type { ComponentRef, ReactNode, Ref } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { isRtlLocale, RESTART_LINES } from '@/shared/i18n/appLocale';
 import type { SupportedLocale } from '@/shared/i18n/locales';
 import { cleanFamilyText, type FamilyTextBlock } from '@/shared/welcome/familyText';
 import {
@@ -7,7 +8,7 @@ import {
 } from '@/shared/welcome/welcomePage';
 import { Icon, type IconName } from './Icon';
 import { labelsFor } from './labels';
-import { isRtl } from './rtl';
+import { LanguageSheet } from './LanguageSheet';
 import { colors, TAP } from './theme';
 import { TreeLogo } from './TreeLogo';
 
@@ -27,6 +28,12 @@ export interface WelcomeScreenProps {
   /** A login or a page that did not open: shown under the login button. */
   error: string | null;
   year: number;
+  /** The list of languages is open. */
+  choosing: boolean;
+  onChoosing: (open: boolean) => void;
+  onLanguage: (locale: SupportedLocale) => void;
+  /** The new direction shows only after the person has opened the app again. */
+  mustReopen: boolean;
   insets: { top: number; bottom: number };
   scrollRef?: Ref<ComponentRef<typeof ScrollView>>;
 }
@@ -72,9 +79,15 @@ export function WelcomeScreen(props: WelcomeScreenProps) {
       <View style={[styles.bar, { paddingTop: insets.top + 10 }]}>
         <TreeLogo size={36} />
         <Text style={styles.barName}>{site?.name ?? ''}</Text>
-        {/* The language button's place (famcircle#225). */}
-        <View style={styles.barPlace} />
+        {/* Not while a login is under way: a change of language may start the app again. */}
+        <Pressable
+          style={styles.barButton} disabled={busy} accessibilityRole="button" accessibilityLabel={t.changeLanguage} aria-label={t.changeLanguage}
+          onPress={() => props.onChoosing(true)}
+        >
+          <Icon name="language" color={busy ? colors.sage500 : colors.white} />
+        </Pressable>
       </View>
+      {props.mustReopen ? <Text style={styles.reopen} accessibilityRole="alert">{RESTART_LINES[locale].reopen}</Text> : null}
 
       <ScrollView ref={props.scrollRef} style={styles.scroll}>
         <View style={styles.hero}>
@@ -103,7 +116,7 @@ export function WelcomeScreen(props: WelcomeScreenProps) {
                 <Text style={styles.itemTitle}>{t[card.title]}</Text>
                 <Text style={styles.itemText}>{t[card.text]}</Text>
               </View>
-              <Icon name={isRtl(locale) ? 'onwardRtl' : 'onward'} color={colors.sage500} />
+              <Icon name={isRtlLocale(locale) ? 'onwardRtl' : 'onward'} color={colors.sage500} />
             </Pressable>
           ))}
         </View>
@@ -142,6 +155,11 @@ export function WelcomeScreen(props: WelcomeScreenProps) {
           );
         })}
       </View>
+
+      <LanguageSheet
+        open={props.choosing} title={t.changeLanguage} locale={locale} bottomInset={insets.bottom}
+        onChoose={props.onLanguage} onClose={() => props.onChoosing(false)}
+      />
     </View>
   );
 }
@@ -151,7 +169,8 @@ const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.cream50 },
   bar: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 16, paddingBottom: 10, backgroundColor: colors.sage700 },
   barName: { flex: 1, fontSize: 17, fontWeight: '700', color: colors.white },
-  barPlace: { width: TAP, height: TAP },
+  barButton: { width: TAP, height: TAP, borderRadius: TAP / 2, alignItems: 'center', justifyContent: 'center' },
+  reopen: { paddingHorizontal: 20, paddingVertical: 12, fontSize: 15, lineHeight: 22, fontWeight: '600', textAlign: 'center', color: colors.charcoal, backgroundColor: '#fdf0d5' },
   scroll: { flex: 1 },
   hero: { alignItems: 'center', backgroundColor: colors.sage700, paddingTop: 12, paddingHorizontal: 20, paddingBottom: 60, borderBottomLeftRadius: 32, borderBottomRightRadius: 32 },
   title: { fontSize: 30, lineHeight: 36, fontWeight: '800', textAlign: 'center', color: colors.white, marginTop: 8, marginBottom: 10 },

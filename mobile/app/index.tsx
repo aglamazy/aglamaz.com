@@ -5,7 +5,7 @@ import { hydrateFromBootstrap, type BootstrapState } from '@/shared/stores/boots
 import { createMobileApi } from '@/mobile/api';
 import { loadHome, type HomeData } from '@/mobile/homeCalls';
 import { secureTokenStore } from '@/mobile/secureTokenStore';
-import { APP_LOCALE } from '@/mobile/rtl';
+import { useLanguage } from '@/mobile/LanguageProvider';
 import { signOut } from '@/mobile/googleLogin';
 
 type Site = { name?: string };
@@ -20,6 +20,7 @@ function list<T>(value: unknown, key: string): T[] {
 
 export default function HomeScreen() {
   const router = useRouter();
+  const { locale } = useLanguage();
   const [state, setState] = useState<BootstrapState>({ user: null, member: null, siteInfo: null, readOnly: false });
   const [home, setHome] = useState<HomeData | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -30,7 +31,7 @@ export default function HomeScreen() {
       return;
     }
     const { api } = createMobileApi(() => router.replace('/login'));
-    const data = await loadHome(api, APP_LOCALE);
+    const data = await loadHome(api, locale);
     // The shared store action, fed from the API instead of the web's DOM bootstrap.
     hydrateFromBootstrap((s) => setState((prev) => ({ ...prev, ...s })), {
       user: data.me,
@@ -38,7 +39,7 @@ export default function HomeScreen() {
       siteInfo: data.site,
     });
     setHome(data);
-  }, [router]);
+  }, [router, locale]);
 
   useEffect(() => {
     load().catch((err) => setError(err instanceof Error ? err.message : String(err)));

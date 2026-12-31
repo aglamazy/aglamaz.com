@@ -13,7 +13,7 @@ export type WelcomeTarget =
 export const WELCOME_LABELS = [
   'welcomeToSite', 'signIn', 'familyBlog', 'catchUpOnFamilyNews', 'contactUs', 'getInTouch', 'createYourFamilySite',
   'browsePhotos', 'explorePhotoAlbums', 'familyLinks', 'accessFamilyResources', 'familyCalendar', 'upcomingFamilyGatherings',
-  'termsAndConditions', 'privacyPolicy', 'allRightsReserved', 'home', 'photos', 'calendar', 'blog', 'somethingWentWrong', 'reloadPage',
+  'termsAndConditions', 'privacyPolicy', 'allRightsReserved', 'home', 'photos', 'calendar', 'blog', 'somethingWentWrong', 'reloadPage', 'changeLanguage',
 ] as const;
 export type WelcomeLabel = typeof WELCOME_LABELS[number];
 
