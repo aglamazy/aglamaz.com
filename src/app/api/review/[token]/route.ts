@@ -67,9 +67,8 @@ export async function POST(
       const locale = resolveFamilyMailLocale(author?.defaultLocale);
       const site = await new SiteRepository().get(prePost.siteId);
       if (!site) throw new Error('Site missing');
-      const authorName = author?.firstName;
-      const postTitle = prePost.locales[prePost.primaryLocale]?.title;
-      if (!authorName?.trim() || !postTitle?.trim()) throw new Error('Review mail needs the author name and post title');
+      const authorName = author?.firstName?.trim() || author?.displayName?.trim() || undefined;
+      const postTitle = blogRepository.getReviewMailTitle(prePost);
       const { subject, html, text } = buildBlogDecisionEmail({
         to: authorEmail, locale, siteName: resolveDigestSiteName(site, locale, prePost.siteId),
         siteBaseUrl: appUrl, authorName, postTitle, decision, feedback, postUrl: editLink,

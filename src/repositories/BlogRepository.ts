@@ -386,6 +386,13 @@ export class BlogRepository {
     return token;
   }
 
+  /** General 244766: an absent primary title must not suppress the decision mail. */
+  getReviewMailTitle(post: IBlogPost): string | undefined {
+    const primary = post.locales[post.primaryLocale]?.title;
+    if (primary?.trim()) return primary;
+    return Object.values(post.locales).find((fields) => fields.title?.trim())?.title;
+  }
+
   /** Returns the post for the given review token, or null if missing or expired. */
   async getByReviewToken(token: string): Promise<IBlogPost | null> {
     const db = this.getDb();

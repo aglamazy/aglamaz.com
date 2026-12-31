@@ -1,10 +1,12 @@
 import { NextResponse } from 'next/server';
 import { initAdmin, adminAuth } from '@/firebase/admin';
 import { FamilyRepository } from '@/repositories/FamilyRepository';
-import { GmailService } from '@/services/GmailService';
+import { buildInviteVerificationEmail, mailSenderAddress, resolveAccountMailLocale } from '@/services/AccountMailTemplates';
+import { SiteRepository } from '@/repositories/SiteRepository';
+import { resolveDigestSiteName } from '@/services/DigestTemplateService';
 import { emailService } from '@/services/EmailService';
 import { randomUUID } from 'crypto';
-import { getUrl, AppRoute } from '@/utils/serverUrls';
+import { getBaseUrlForSite, getUrl, AppRoute } from '@/utils/serverUrls';
 
 export const dynamic = 'force-dynamic';
 
@@ -68,7 +70,9 @@ export async function POST(request: Request, { params }: { params: Promise<{ tok
     const verificationToken = randomUUID();
     const expiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000);
 
-    const locale = typeof language === 'string' ? language : undefined;
+    const site = await new SiteRepository().get(invite.siteId);
+    if (!site) throw new Error('Site missing');
+    const locale = resolveAccountMailLocale(language, site.defaultLocale);
 
     const signupRequest = await repo.createSignupRequest({
       firstName,
@@ -94,10 +98,13 @@ export async function POST(request: Request, { params }: { params: Promise<{ tok
     );
 
     try {
-      const message = GmailService.buildInviteVerificationEmail(firstName, verificationUrl, locale);
-      await emailService.send({ kind: 'invite-verification', carrier: 'gmail', siteId: invite.siteId, to: normalizedEmail, lang: locale, ...message });
+      const message = buildInviteVerificationEmail({
+        to: normalizedEmail, locale, verificationUrl, fromAddress: mailSenderAddress(process.env.GMAIL_FROM_EMAIL),
+        siteName: resolveDigestSiteName(site, locale, invite.siteId), siteBaseUrl: await getBaseUrlForSite(invite.siteId),
+      });
+      await emailService.send({ ...message, kind: 'invite-verification', carrier: 'gmail', siteId: invite.siteId, to: normalizedEmail, lang: locale });
     } catch (emailError) {
-      console.error('[invite][register] failed to send invitation email', emailError);
+      console.error(`[mail] kind=invite-verification siteId=${invite.siteId} error=${emailError instanceof Error ? emailError.name : 'UnknownError'}`);
       return NextResponse.json({ error: 'Failed to send verification email' }, { status: 500 });
     }
 
