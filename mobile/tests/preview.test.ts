@@ -48,10 +48,12 @@ async function server() {
       req.on('error', reject).end();
     });
   try {
-    assert.match((await get('/')).body, /<iframe title="app" src="\/\?app" width="360"/);
+    assert.match((await get('/')).body, /<iframe title="app" src="\/login\?locale=he" width="360"/);
     assert.match((await get('/?width=412')).body, /width="412"/);
-    assert.match((await get('/?width=99999')).body, /width="360"/);
-    for (const screen of ['/?app', '/login', '/login?x=1']) {
+    assert.match((await get('/?width=99999&locale=%22%3E')).body, /src="\/login\?locale=he" width="360"/);
+    assert.match((await get('/?width=412&locale=en')).body, /src="\/login\?locale=en" width="412"/);
+    assert.match((await get('/login?locale=en')).body, /<html lang="en" dir="ltr">/);
+    for (const screen of ['/login', '/login?x=1', '/other?locale=xx']) {
       assert.deepEqual(await get(screen), { status: 200, body: '<!DOCTYPE html><html lang="he" dir="rtl"><body>the app</body></html>' });
     }
     assert.equal((await get('/app.js')).body, 'the script');

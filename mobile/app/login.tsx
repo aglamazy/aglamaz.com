@@ -1,16 +1,35 @@
-import { useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
-import { useRouter } from 'expo-router';
+import { useRef, useState, type ComponentRef } from 'react';
+import { Linking, type ScrollView } from 'react-native';
+import { useLocalSearchParams, useRouter } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { isSupportedLocale } from '@/shared/i18n/locales';
+import { sitePageUrl, type WelcomeTarget } from '@/shared/welcome/welcomePage';
+import { appConfig } from '@/mobile/config';
 import { signInWithGoogle } from '@/mobile/googleLogin';
+import { labelsFor } from '@/mobile/labels';
+import { APP_LOCALE } from '@/mobile/rtl';
+import { useWelcomeSite } from '@/mobile/useWelcomeSite';
+import { WelcomeScreen } from '@/mobile/WelcomeScreen';
 
 export default function LoginScreen() {
   const router = useRouter();
+  const insets = useSafeAreaInsets();
+  // The page takes its language as a value; the button that sets it is famcircle#225.
+  const { locale: asked } = useLocalSearchParams<{ locale?: string }>();
+  const locale = typeof asked === 'string' && isSupportedLocale(asked) ? asked : APP_LOCALE;
+  const { siteUrl } = appConfig();
+  const { site, failed, retry } = useWelcomeSite(locale);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
 
-  const onPress = async () => {
+  const login = async () => {
+    if (busy) return;
     setBusy(true);
     setError(null);
+    // The error stands under the login button, which the menu may have been pressed far from.
+    scroll.current?.scrollTo({ y: 0, animated: true });
     try {
       if (await signInWithGoogle()) router.replace('/');
     } catch (err) {
@@ -20,21 +39,29 @@ export default function LoginScreen() {
     }
   };
 
+  const open = async (address: string) => {
+    setError(null);
+    try {
+      await Linking.openURL(address);
+    } catch {
+      setError(labelsFor(locale).somethingWentWrong);
+      scroll.current?.scrollTo({ y: 0, animated: true });
+    }
+  };
+
+  const onTarget = (target: WelcomeTarget) => {
+    if (target.kind === 'login') login();
+    else if (target.kind === 'top') scroll.current?.scrollTo({ y: 0, animated: true });
+    else open(sitePageUrl(siteUrl, target, locale));
+  };
+
   return (
-    <View style={styles.screen}>
-      <Text style={styles.title}>FamCircle</Text>
-      <Pressable style={styles.button} onPress={onPress} disabled={busy} accessibilityRole="button">
-        {busy ? <ActivityIndicator color="#fff" /> : <Text style={styles.buttonText}>התחברות עם Google</Text>}
-      </Pressable>
-      {error ? <Text style={styles.error}>{error}</Text> : null}
-    </View>
+    <>
+      <StatusBar style="light" />
+      <WelcomeScreen
+        locale={locale} siteUrl={siteUrl} site={site} failed={failed} onRetry={retry} onTarget={onTarget} onLink={open}
+        busy={busy} error={error} year={new Date().getFullYear()} insets={insets} scrollRef={scroll}
+      />
+    </>
   );
 }
-
-const styles = StyleSheet.create({
-  screen: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24, backgroundColor: '#faf9f6' },
-  title: { fontSize: 32, fontWeight: '700', marginBottom: 32, color: '#2f3b33' },
-  button: { backgroundColor: '#111827', paddingVertical: 14, paddingHorizontal: 28, borderRadius: 10, minWidth: 220, alignItems: 'center' },
-  buttonText: { color: '#fff', fontSize: 16, fontWeight: '600' },
-  error: { marginTop: 16, color: '#b91c1c', textAlign: 'center' },
-});
